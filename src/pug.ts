@@ -26,7 +26,8 @@ export interface Options {
   readonly batch?: Partial<BatchConfig>
   /**
    * Dead-letter / diagnostics hook for queued events and identifies that could not be delivered
-   * (permanent send failure, queue overflow, or still-undelivered at `close()`).
+   * (refused by the server, permanent send failure, queue overflow, or still-undelivered at `close()`).
+   * Refused ones come with a `RefusedError`, and sending them again would be refused too.
    */
   readonly onError?: OnError
 }
@@ -113,11 +114,6 @@ export class Pug {
       }
       if (!distinctId || typeof distinctId !== 'string') {
         log.error('track() requires a non-empty distinctId string.')
-        return
-      }
-      // The server rejects a whole batch over one such id, taking other users' events with it.
-      if (distinctId.startsWith('cookieless-')) {
-        log.error("track() distinctId must not start with the reserved 'cookieless-' prefix.")
         return
       }
       const event = toEvent(kind, opts?.sessionId ?? this.sessionId, distinctId, props, opts)

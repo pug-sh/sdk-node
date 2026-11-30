@@ -1,6 +1,13 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
-import { createBatchedTransport, IDENTIFY_NAMES, PartialSendError, resolveBatchConfig, type Sink } from './batch.js'
+import {
+  createBatchedTransport,
+  IDENTIFY_NAMES,
+  PartialSendError,
+  RefusedError,
+  resolveBatchConfig,
+  type Sink,
+} from './batch.js'
 
 // biome-ignore lint: tests use opaque stand-in events
 const ev = (id: number) => ({ id }) as any
@@ -229,6 +236,20 @@ describe('createBatchedTransport', () => {
     err.mockRestore()
   })
 
+  it('contains an async onError callback that rejects', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const boom = new Error('callback boom')
+    const sink: Sink<unknown> = { sendBatch: async () => {} }
+    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 1 }, async () => {
+      throw boom
+    })
+    t.send(ev(1))
+    t.send(ev(2))
+    await Promise.resolve()
+    expect(err).toHaveBeenCalledWith('[Pug SDK] onError callback threw; 1 event may be lost:', boom)
+    err.mockRestore()
+  })
+
   it('retries only what a partial send left unsent', async () => {
     let calls = 0
     const { t, sent, errors } = setup({
@@ -264,6 +285,45 @@ describe('createBatchedTransport', () => {
     t.send(ev(3))
     await t.flush()
     expect(errors).toEqual([{ err: refused, events: [ev(2), ev(3)] }])
+    err.mockRestore()
+  })
+
+  it('dead-letters only the items a sink says the server refused, and does not retry', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const refused = new RefusedError([1], 'refused')
+    const send = vi.fn(async () => {
+      throw refused
+    })
+    const { t, errors } = setup({ config: { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 99 }, send })
+    t.send(ev(1))
+    t.send(ev(2))
+    t.send(ev(3))
+    await t.flush()
+    await t.flush()
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(errors).toEqual([{ err: refused, events: [ev(2)] }])
+    expect(err).toHaveBeenCalledWith('[Pug SDK] Permanent error, 1 event dropped (will NOT retry):', 'refused')
+    err.mockRestore()
+  })
+
+  it('keeps sending the chunks after one the server partly refused', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const sent: unknown[][] = []
+    const { t, errors } = setup({
+      config: { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 },
+      send: async b => {
+        sent.push(b)
+        if (sent.length === 1) {
+          throw new RefusedError([1], 'refused')
+        }
+      },
+    })
+    for (let i = 1; i <= 5; i++) {
+      t.send(ev(i))
+    }
+    await t.close()
+    expect(sent).toEqual([[ev(1), ev(2)], [ev(3), ev(4)], [ev(5)]])
+    expect(errors).toEqual([{ err: expect.any(RefusedError), events: [ev(2)] }])
     err.mockRestore()
   })
 

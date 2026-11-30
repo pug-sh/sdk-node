@@ -44,6 +44,17 @@ export class PartialSendError extends Error {
   }
 }
 
+/** Thrown by a sink whose server took the batch but refused the items at `indexes`, which a retry can't deliver. */
+export class RefusedError extends Error {
+  readonly indexes: readonly number[]
+
+  constructor(indexes: readonly number[], message: string) {
+    super(message)
+    this.name = 'RefusedError'
+    this.indexes = indexes
+  }
+}
+
 export interface ItemNames {
   readonly one: string
   readonly many: string
@@ -98,12 +109,14 @@ export const createBatchedTransport = <T>(
 ) => {
   const count = (n: number): string => `${n} ${n === 1 ? names.one : names.many}`
 
-  // A throwing onError would abort the drain and silently drop the remaining chunks.
+  // A throwing onError would abort the drain and silently drop the remaining chunks, and an async one
+  // that rejects would be an unhandled rejection, which ends the process.
   const safeOnError = (err: unknown, items: T[]): void => {
+    const failed = (cbErr: unknown) => log.error(`onError callback threw; ${count(items.length)} may be lost:`, cbErr)
     try {
-      onError(err, items)
+      Promise.resolve(onError(err, items)).catch(failed)
     } catch (cbErr) {
-      log.error(`onError callback threw; ${count(items.length)} may be lost:`, cbErr)
+      failed(cbErr)
     }
   }
 
@@ -158,9 +171,14 @@ export const createBatchedTransport = <T>(
       if (thrown instanceof PartialSendError) {
         err = thrown.cause
         unsent = chunk.slice(thrown.sent)
+      } else if (thrown instanceof RefusedError) {
+        const refused = new Set(thrown.indexes)
+        unsent = chunk.filter((_, i) => refused.has(i))
       }
       if (isPermanentError(err)) {
-        log.error(`Permanent error, ${count(unsent.length)} dropped (will NOT retry):`, err)
+        // A refusal is about the data, so its stack trace would only point into the SDK.
+        const reason = err instanceof RefusedError ? err.message : err
+        log.error(`Permanent error, ${count(unsent.length)} dropped (will NOT retry):`, reason)
         safeOnError(err, unsent)
         return null
       }
