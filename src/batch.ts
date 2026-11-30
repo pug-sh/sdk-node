@@ -109,12 +109,14 @@ export const createBatchedTransport = <T>(
 ) => {
   const count = (n: number): string => `${n} ${n === 1 ? names.one : names.many}`
 
-  // A throwing onError would abort the drain and silently drop the remaining chunks.
+  // A throwing onError would abort the drain and silently drop the remaining chunks, and an async one
+  // that rejects would be an unhandled rejection, which ends the process.
   const safeOnError = (err: unknown, items: T[]): void => {
+    const failed = (cbErr: unknown) => log.error(`onError callback threw; ${count(items.length)} may be lost:`, cbErr)
     try {
-      onError(err, items)
+      Promise.resolve(onError(err, items)).catch(failed)
     } catch (cbErr) {
-      log.error(`onError callback threw; ${count(items.length)} may be lost:`, cbErr)
+      failed(cbErr)
     }
   }
 

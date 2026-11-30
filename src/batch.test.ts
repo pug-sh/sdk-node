@@ -236,6 +236,20 @@ describe('createBatchedTransport', () => {
     err.mockRestore()
   })
 
+  it('contains an async onError callback that rejects', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const boom = new Error('callback boom')
+    const sink: Sink<unknown> = { sendBatch: async () => {} }
+    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 1 }, async () => {
+      throw boom
+    })
+    t.send(ev(1))
+    t.send(ev(2))
+    await Promise.resolve()
+    expect(err).toHaveBeenCalledWith('[Pug SDK] onError callback threw; 1 event may be lost:', boom)
+    err.mockRestore()
+  })
+
   it('retries only what a partial send left unsent', async () => {
     let calls = 0
     const { t, sent, errors } = setup({
