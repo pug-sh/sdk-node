@@ -49,6 +49,7 @@ describe('toEvent (custom events)', () => {
       watched: { seconds: 90, nanos: 500_000_000 },
       lag: { seconds: -1, nanos: 500_000_000 },
       max: { seconds: 315_576_000_000, nanos: 999_999_999 },
+      min: { seconds: -315_576_000_000, nanos: -999_999_999 },
       timer: durationFromMs(2_000),
     })
     const duration = (seconds: bigint, nanos: number) => ({
@@ -58,6 +59,7 @@ describe('toEvent (custom events)', () => {
     expect(e?.customProperties.watched?.value).toEqual(duration(90n, 500_000_000))
     expect(e?.customProperties.lag?.value).toEqual(duration(0n, -500_000_000))
     expect(e?.customProperties.max?.value).toEqual(duration(315_576_000_000n, 999_999_999))
+    expect(e?.customProperties.min?.value).toEqual(duration(-315_576_000_000n, -999_999_999))
     expect(e?.customProperties.timer?.value).toEqual(duration(2n, 0))
   })
 

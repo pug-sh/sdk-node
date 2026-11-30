@@ -60,8 +60,9 @@ await pug.close()
   non-transport error) dead-letter via `onError`. `close()` drains and reports anything still
   undelivered through `onError`.
 - **The server checks each event and identify on its own.** It refuses one that breaks a rule and
-  keeps the rest of the batch, and the SDK passes the refused ones to `onError`, with the server's
-  reasons for the first three. A server before v0.0.55 refuses the whole batch instead.
+  keeps the rest of the batch, and the SDK passes the refused ones to `onError` with a
+  `RefusedError`, whose message gives the server's reasons for the first three. Sending them again
+  would be refused too. A server before v0.0.55 refuses the whole batch instead.
 - **Identifies go out with `BatchIdentify`.** A server that predates it gets one `Identify` call
   per identify instead.
 - **Reads are request/response and do throw** `PugError`. They run in your control flow, so you

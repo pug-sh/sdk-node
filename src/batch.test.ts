@@ -276,7 +276,7 @@ describe('createBatchedTransport', () => {
 
   it('dead-letters only the items a sink says the server refused, and does not retry', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const refused = new RefusedError([ev(2)], 'refused')
+    const refused = new RefusedError([1], 'refused')
     const send = vi.fn(async () => {
       throw refused
     })
@@ -289,6 +289,27 @@ describe('createBatchedTransport', () => {
     expect(send).toHaveBeenCalledTimes(1)
     expect(errors).toEqual([{ err: refused, events: [ev(2)] }])
     expect(err).toHaveBeenCalledWith('[Pug SDK] Permanent error, 1 event dropped (will NOT retry):', 'refused')
+    err.mockRestore()
+  })
+
+  it('keeps sending the chunks after one the server partly refused', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const sent: unknown[][] = []
+    const { t, errors } = setup({
+      config: { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 },
+      send: async b => {
+        sent.push(b)
+        if (sent.length === 1) {
+          throw new RefusedError([1], 'refused')
+        }
+      },
+    })
+    for (let i = 1; i <= 5; i++) {
+      t.send(ev(i))
+    }
+    await t.close()
+    expect(sent).toEqual([[ev(1), ev(2)], [ev(3), ev(4)], [ev(5)]])
+    expect(errors).toEqual([{ err: expect.any(RefusedError), events: [ev(2)] }])
     err.mockRestore()
   })
 

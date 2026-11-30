@@ -21,7 +21,7 @@ const refused = (
     named.push(`and ${invalid.length - MAX_REFUSED_NAMED} more`)
   }
   return new RefusedError(
-    invalid.map(({ index }) => batch[index]),
+    invalid.map(({ index }) => index),
     `Server refused ${invalid.length} of ${batch.length} ${items}: ${named.join(' | ')}`,
   )
 }

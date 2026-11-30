@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
-import { PartialSendError } from './batch.js'
+import { PartialSendError, RefusedError } from './batch.js'
 import { BatchCreateResponseSchema, EventSchema } from './gen/sdk/events/v1/events_pb.js'
 import {
   BatchIdentifyResponseSchema,
@@ -35,7 +35,7 @@ it('throws the events the server refused, naming the first three', async () => {
     })
   const batch = ['a', 'b', 'c', 'd', 'e', 'f'].map(kind => create(EventSchema, { kind }))
   await expect(createEventSink({ batchCreate } as never).sendBatch(batch)).rejects.toMatchObject({
-    items: [batch[0], batch[2], batch[3], batch[4]],
+    indexes: [0, 2, 3, 4],
     message: 'Server refused 4 of 6 event(s): "a": v1; v2 | "c": v3 | "d": v4 | and 1 more',
   })
   expect(warn).not.toHaveBeenCalled()
@@ -59,9 +59,24 @@ describe('createIdentifySink', () => {
       create(BatchIdentifyResponseSchema, { accepted: 1, invalidIdentifies: [{ index: 1, violations: ['v1'] }] })
     const batch = identifies('u1', 'u2')
     await expect(createIdentifySink({ batchIdentify } as never).sendBatch(batch)).rejects.toMatchObject({
-      items: [batch[1]],
+      indexes: [1],
       message: 'Server refused 1 of 2 identifies: "u2": v1',
     })
+  })
+
+  it('keeps using BatchIdentify after it refused an identify', async () => {
+    const batchIdentify = vi
+      .fn()
+      .mockResolvedValueOnce(
+        create(BatchIdentifyResponseSchema, { invalidIdentifies: [{ index: 0, violations: ['v1'] }] }),
+      )
+      .mockResolvedValueOnce(create(BatchIdentifyResponseSchema, { accepted: 1 }))
+    const identify = vi.fn()
+    const sink = createIdentifySink({ batchIdentify, identify } as never)
+    await expect(sink.sendBatch(identifies('u1'))).rejects.toBeInstanceOf(RefusedError)
+    await sink.sendBatch(identifies('u2'))
+    expect(batchIdentify).toHaveBeenCalledTimes(2)
+    expect(identify).not.toHaveBeenCalled()
   })
 
   it('falls back to one Identify call each, for good, on a server without BatchIdentify', async () => {

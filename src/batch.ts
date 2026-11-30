@@ -44,14 +44,14 @@ export class PartialSendError extends Error {
   }
 }
 
-/** Thrown by a sink whose server took the batch but refused `items` in it, which a retry can't deliver. */
+/** Thrown by a sink whose server took the batch but refused the items at `indexes`, which a retry can't deliver. */
 export class RefusedError extends Error {
-  readonly items: unknown[]
+  readonly indexes: readonly number[]
 
-  constructor(items: unknown[], message: string) {
+  constructor(indexes: readonly number[], message: string) {
     super(message)
     this.name = 'RefusedError'
-    this.items = items
+    this.indexes = indexes
   }
 }
 
@@ -170,10 +170,11 @@ export const createBatchedTransport = <T>(
         err = thrown.cause
         unsent = chunk.slice(thrown.sent)
       } else if (thrown instanceof RefusedError) {
-        unsent = thrown.items as T[]
+        const refused = new Set(thrown.indexes)
+        unsent = chunk.filter((_, i) => refused.has(i))
       }
       if (isPermanentError(err)) {
-        // Logged whole, a RefusedError would print the refused payloads in its items.
+        // A refusal is about the data, so its stack trace would only point into the SDK.
         const reason = err instanceof RefusedError ? err.message : err
         log.error(`Permanent error, ${count(unsent.length)} dropped (will NOT retry):`, reason)
         safeOnError(err, unsent)
