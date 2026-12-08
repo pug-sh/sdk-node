@@ -2,6 +2,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
 import { PugError } from './errors.js'
 import type { IdentifyRequest } from './gen/sdk/profiles/v1/profiles_pb.js'
+import { ComplianceRequestStatus } from './gen/shared/profiles/v1/profiles_pb.js'
 import { Pug } from './pug.js'
 
 // endpoint is never dialed: no valid event is enqueued and the buffer is empty at close().
@@ -203,12 +204,16 @@ describe('Pug', () => {
     const pug = newClient()
     const getProfileSessions = vi.fn(async () => ({ sessions: [] }))
     const get = vi.fn(async () => ({ profile: { id: 'p1' } }))
-    ;(pug as unknown as { rpc: unknown }).rpc = { activity: { getProfileSessions }, profiles: { get } }
+    const erasure = { requestId: 'r1', status: ComplianceRequestStatus.PENDING }
+    const del = vi.fn(async () => erasure)
+    ;(pug as unknown as { rpc: unknown }).rpc = { activity: { getProfileSessions }, profiles: { get, delete: del } }
     await expect(pug.activity.profileSessions({ distinctId: 'p1', includeBots: true })).resolves.toEqual({
       sessions: [],
     })
     await expect(pug.profiles.get('p1', { includeBots: true })).resolves.toEqual({ id: 'p1' })
+    await expect(pug.profiles.delete('p1')).resolves.toEqual(erasure)
     expect(getProfileSessions).toHaveBeenCalledWith({ distinctId: 'p1', includeBots: true })
     expect(get).toHaveBeenCalledWith({ id: 'p1', includeBots: true })
+    expect(del).toHaveBeenCalledWith({ id: 'p1' })
   })
 })
