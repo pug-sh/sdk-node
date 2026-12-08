@@ -210,7 +210,7 @@ export class Pug {
       this.read(() => this.rpc.profiles.get({ id, ...opts }).then(r => r.profile)),
     getByExternalId: (externalId: string, opts?: { includeBots?: boolean }) =>
       this.read(() => this.rpc.profiles.getByExternalId({ externalId, ...opts }).then(r => r.profile)),
-    delete: (id: string) => this.read(() => this.rpc.profiles.delete({ id }).then(() => undefined)),
+    delete: (id: string) => this.read(() => this.rpc.profiles.delete({ id })),
     /** Auto-paginating async iterator over matching profiles. */
     list: (req: Parameters<RpcClients['profiles']['list']>[0] = {}) => this.listProfiles(req),
   }

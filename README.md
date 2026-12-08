@@ -152,6 +152,8 @@ These require a private key and run in your control flow:
   `propertyValues`.
 - `pug.insights`: `query`, `segmentUsers`, `filterSchema`, `propertyValues`.
 
+`profiles.delete` queues an asynchronous erasure and returns its `requestId` and `status`.
+
 Reads leave out traffic tagged as a bot at ingest unless you set `includeBots: true` (for
 `profiles.get` and `getByExternalId`, pass it as a second argument).
 
