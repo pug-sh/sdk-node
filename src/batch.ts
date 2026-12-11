@@ -1,4 +1,5 @@
-import { ConnectError } from '@connectrpc/connect'
+import { Code, ConnectError } from '@connectrpc/connect'
+import type { QueueGate, Verdict } from './gate.js'
 import { log } from './logger.js'
 
 export interface BatchConfig {
@@ -91,21 +92,27 @@ export const resolveBatchConfig = (partialConfig?: Partial<BatchConfig>): BatchC
   }
 }
 
+/** What the gate stopped a send with: a hold, or a failed CheckCompatibility call. */
+type Stop = Exclude<Verdict, { kind: 'run' }>
+
 /**
  * In-memory batching transport. Items accumulate and flush on a size or interval
  * trigger; transient send failures keep items queued for retry, permanent failures
  * dead-letter via `onError`. `close()` drains and reports anything still undelivered.
  * With `sizeOf`, a request is also cut before its items pass `maxBytes`; a bigger item goes alone.
+ * Each drain asks `gate` first: while it holds, or can't get an answer, the items stay queued
+ * until the gate's next check.
  */
 export const createBatchedTransport = <T>(
   inner: Sink<T>,
-  partialConfig?: Partial<BatchConfig>,
+  partialConfig: Partial<BatchConfig> = {},
   onError: (err: unknown, items: T[]) => void = () => {},
   {
+    gate,
     names = EVENT_NAMES,
     sizeOf,
     maxBytes = Number.POSITIVE_INFINITY,
-  }: { names?: ItemNames; sizeOf?: (item: T) => number; maxBytes?: number } = {},
+  }: { gate: QueueGate; names?: ItemNames; sizeOf?: (item: T) => number; maxBytes?: number },
 ) => {
   const count = (n: number): string => `${n} ${n === 1 ? names.one : names.many}`
 
@@ -134,14 +141,14 @@ export const createBatchedTransport = <T>(
     }
   }
 
-  const scheduleFlush = () => {
+  const scheduleFlush = (delayMs = maxWaitMs) => {
     if (timer !== null || closed) {
       return
     }
     timer = setTimeout(() => {
       timer = null
       void flush()
-    }, maxWaitMs)
+    }, delayMs)
     // Unref so a pending flush timer never keeps the Node process alive on its own; close() and
     // flush() still drain explicitly. (Optional-chained: a no-op where unref is unavailable.)
     timer.unref?.()
@@ -161,7 +168,7 @@ export const createBatchedTransport = <T>(
     return end
   }
 
-  const sendChunk = async (chunk: T[]): Promise<{ err: unknown; unsent: T[] } | null> => {
+  const sendChunk = async (chunk: T[]): Promise<{ err: unknown; unsent: T[]; stop?: Stop } | null> => {
     try {
       await inner.sendBatch(chunk)
       return null
@@ -174,6 +181,13 @@ export const createBatchedTransport = <T>(
       } else if (thrown instanceof RefusedError) {
         const refused = new Set(thrown.indexes)
         unsent = chunk.filter((_, i) => refused.has(i))
+      }
+      if (err instanceof ConnectError && err.code === Code.Unimplemented) {
+        // The server may have changed since the gate's answer, so ask again before dropping anything.
+        const verdict = await gate.recheck()
+        if (verdict.kind !== 'run') {
+          return { err, unsent, stop: verdict }
+        }
       }
       if (isPermanentError(err)) {
         // A refusal is about the data, so its stack trace would only point into the SDK.
@@ -188,12 +202,60 @@ export const createBatchedTransport = <T>(
 
   // Drains are serialized so a retry goes out ahead of anything queued after it.
   let queued: Promise<void> | null = null
-  // Set while a retry waits out maxWaitMs, so new items reaching maxSize don't cut the wait short.
+  // Set while a retry waits out its delay, so new items reaching maxSize don't cut the wait short.
   let retrying = false
+
+  // Puts unsent items back at the front, in order, and retries them after delayMs.
+  const requeue = (unsent: T[], delayMs: number) => {
+    // concat, not unshift(...): spreading a large backlog into a call throws a RangeError.
+    buffer = unsent.concat(buffer)
+    const overflow = buffer.length - maxQueueSize
+    if (overflow > 0) {
+      log.warn(`Queue full, dropping oldest ${count(overflow)}`)
+      safeOnError(new Error(`queue overflow: dropped oldest ${count(overflow)}`), buffer.splice(0, overflow))
+    }
+    retrying = true
+    clearTimer()
+    scheduleFlush(delayMs)
+  }
+
+  // The failed CheckCompatibility call last warned about, so each failure is warned about once.
+  let warnedFailure: unknown
+  // Keeps items the gate stopped until its next check, or reports them once closed. `answered` is
+  // the Unimplemented a send got, which the items carry when the re-ask about it failed.
+  const stopped = (items: T[], stop: Stop, answered?: unknown) => {
+    if (!closed) {
+      if (stop.kind === 'failed' && stop.error !== warnedFailure) {
+        warnedFailure = stop.error
+        log.warn(`CheckCompatibility failed, ${count(items.length)} kept, will retry:`, stop.error)
+      }
+      requeue(items, stop.retryMs)
+    } else if (stop.kind === 'hold') {
+      // A hold's stack trace would only point into the SDK, so the line carries its message.
+      log.error(`Client closed, ${count(items.length)} dropped while held:`, stop.error.message)
+      safeOnError(stop.error, items)
+    } else if (answered !== undefined) {
+      log.error(`Client closed, ${count(items.length)} dropped after a send answered Unimplemented:`, answered)
+      safeOnError(answered, items)
+    } else {
+      log.error(`Client closed, ${count(items.length)} dropped after CheckCompatibility failed:`, stop.error)
+      safeOnError(stop.error, items)
+    }
+  }
 
   const drain = async (): Promise<void> => {
     queued = null
     const batch = buffer.splice(0, buffer.length)
+    if (batch.length === 0) {
+      retrying = false
+      return
+    }
+    // Once closed, the gate decides on the answer it has, asking only if it has none.
+    const verdict = closed ? await gate.final() : await gate.ready()
+    if (verdict.kind !== 'run') {
+      stopped(batch, verdict)
+      return
+    }
     let start = 0
     while (start < batch.length) {
       const end = chunkEnd(batch, start)
@@ -204,22 +266,15 @@ export const createBatchedTransport = <T>(
       }
       // Later chunks wait too: sent now, they would land ahead of the retry.
       const unsent = failed.unsent.concat(batch.slice(end))
-      if (closed) {
+      if (failed.stop) {
+        stopped(unsent, failed.stop, failed.err)
+      } else if (closed) {
         log.error(`Client closed, ${count(unsent.length)} dropped after transient error:`, failed.err)
         safeOnError(failed.err, unsent)
-        return
+      } else {
+        log.warn(`Transient error sending ${count(failed.unsent.length)}, will retry:`, failed.err)
+        requeue(unsent, maxWaitMs)
       }
-      log.warn(`Transient error sending ${count(failed.unsent.length)}, will retry:`, failed.err)
-      // concat, not unshift(...): spreading a large backlog into a call throws a RangeError.
-      buffer = unsent.concat(buffer)
-      const overflow = buffer.length - maxQueueSize
-      if (overflow > 0) {
-        log.warn(`Queue full, dropping oldest ${count(overflow)}`)
-        safeOnError(new Error(`queue overflow: dropped oldest ${count(overflow)}`), buffer.splice(0, overflow))
-      }
-      retrying = true
-      clearTimer()
-      scheduleFlush()
       return
     }
     retrying = false

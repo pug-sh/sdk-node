@@ -1,5 +1,6 @@
+import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 import {
   createBatchedTransport,
   IDENTIFY_NAMES,
@@ -8,9 +9,23 @@ import {
   resolveBatchConfig,
   type Sink,
 } from './batch.js'
+import { IncompatibleError } from './errors.js'
+import { type CheckFn, Gate, type QueueGate } from './gate.js'
+import {
+  type CheckCompatibilityResponse,
+  CheckCompatibilityResponseSchema,
+  PackageStatus,
+} from './gen/public/protocol/v1/protocol_pb.js'
 
 // biome-ignore lint: tests use opaque stand-in events
 const ev = (id: number) => ({ id }) as any
+
+/** A gate that lets everything through, for the tests about batching alone. */
+const openGate = (): QueueGate => ({
+  ready: async () => ({ kind: 'run' }),
+  recheck: async () => ({ kind: 'run' }),
+  final: async () => ({ kind: 'run' }),
+})
 
 function setup(
   opts: {
@@ -31,6 +46,7 @@ function setup(
     sink,
     opts.config ?? { maxSize: 3, maxWaitMs: 10_000, maxQueueSize: 5 },
     (err, events) => errors.push({ err, events }),
+    { gate: openGate() },
   )
   return { t, sent, errors }
 }
@@ -78,12 +94,14 @@ describe('createBatchedTransport', () => {
       },
     }
     const errors: unknown[] = []
-    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 5 }, e => errors.push(e))
+    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 5 }, e => errors.push(e), {
+      gate: openGate(),
+    })
     t.send(ev(1))
-    await t.flush() // attempt 1 → transient, re-queued
+    await t.flush() // attempt 1 fails transiently and is re-queued
     expect(sent).toHaveLength(0)
     expect(errors).toHaveLength(0)
-    await t.flush() // attempt 2 → success
+    await t.flush() // attempt 2 succeeds
     expect(sent).toEqual([[ev(1)]])
   })
 
@@ -91,7 +109,7 @@ describe('createBatchedTransport', () => {
     const { t, errors } = setup({ config: { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 2 } })
     t.send(ev(1))
     t.send(ev(2))
-    t.send(ev(3)) // overflow → drop ev(1)
+    t.send(ev(3)) // overflows, dropping ev(1)
     expect(errors[0].events).toEqual([ev(1)])
   })
 
@@ -113,7 +131,9 @@ describe('createBatchedTransport', () => {
           sent.push(b as unknown[])
         },
       }
-      const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 50, maxQueueSize: 99 }, () => {})
+      const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 50, maxQueueSize: 99 }, () => {}, {
+        gate: openGate(),
+      })
       t.send(ev(1))
       expect(sent).toHaveLength(0) // below maxSize: waiting on the timer
       await vi.advanceTimersByTimeAsync(50)
@@ -130,16 +150,18 @@ describe('createBatchedTransport', () => {
       sendBatch: async b => {
         attempt++
         if (attempt === 1) {
-          throw new ConnectError('unavailable', Code.Unavailable) // transient → re-queue [1,2]
+          throw new ConnectError('unavailable', Code.Unavailable) // transient, so [1,2] is re-queued
         }
         sent.push(b as unknown[])
       },
     }
-    const t = createBatchedTransport(sink, { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 }, () => {})
+    const t = createBatchedTransport(sink, { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 }, () => {}, {
+      gate: openGate(),
+    })
     t.send(ev(1))
-    t.send(ev(2)) // hits maxSize → auto-flush → transient → [1,2] re-queued
+    t.send(ev(2)) // reaches maxSize, so it flushes, fails transiently, and [1,2] is re-queued
     await new Promise(r => setTimeout(r, 0)) // let the failed attempt settle
-    t.send(ev(3)) // buffer is now [1,2,3] → the flush splits it into [1,2] + [3]
+    t.send(ev(3)) // the buffer is now [1,2,3], which the flush splits into [1,2] and [3]
     await t.flush()
     expect(sent).toEqual([[ev(1), ev(2)], [ev(3)]])
   })
@@ -163,11 +185,14 @@ describe('createBatchedTransport', () => {
         throw new ConnectError('unavailable', Code.Unavailable)
       },
     }
-    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 5 }, (_e, events) =>
-      errors.push({ events }),
+    const t = createBatchedTransport(
+      sink,
+      { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 5 },
+      (_e, events) => errors.push({ events }),
+      { gate: openGate() },
     )
     t.send(ev(1))
-    await t.close() // closed → transient takes the dead-letter branch, not the retry branch
+    await t.close() // once closed, a transient failure takes the dead-letter branch, not the retry branch
     expect(errors).toHaveLength(1)
     expect(errors[0].events).toEqual([ev(1)])
     err.mockRestore()
@@ -184,7 +209,9 @@ describe('createBatchedTransport', () => {
         }
       },
     }
-    const t = createBatchedTransport(sink, { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 }, () => {})
+    const t = createBatchedTransport(sink, { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 }, () => {}, {
+      gate: openGate(),
+    })
     t.send(ev(1))
     t.send(ev(2))
     t.send(ev(3))
@@ -207,7 +234,9 @@ describe('createBatchedTransport', () => {
         sent.push(b)
       },
     }
-    const t = createBatchedTransport(sink, { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 }, () => {})
+    const t = createBatchedTransport(sink, { maxSize: 2, maxWaitMs: 10_000, maxQueueSize: 99 }, () => {}, {
+      gate: openGate(),
+    })
     t.send(ev(1))
     t.send(ev(2))
     await new Promise(r => setTimeout(r, 0))
@@ -228,9 +257,14 @@ describe('createBatchedTransport', () => {
   it('contains a throwing onError callback instead of propagating it', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     const sink: Sink<unknown> = { sendBatch: async () => {} }
-    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 1 }, () => {
-      throw new Error('callback boom')
-    })
+    const t = createBatchedTransport(
+      sink,
+      { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 1 },
+      () => {
+        throw new Error('callback boom')
+      },
+      { gate: openGate() },
+    )
     t.send(ev(1))
     expect(() => t.send(ev(2))).not.toThrow() // overflow fires onError, which throws; must be contained
     err.mockRestore()
@@ -240,9 +274,14 @@ describe('createBatchedTransport', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     const boom = new Error('callback boom')
     const sink: Sink<unknown> = { sendBatch: async () => {} }
-    const t = createBatchedTransport(sink, { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 1 }, async () => {
-      throw boom
-    })
+    const t = createBatchedTransport(
+      sink,
+      { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 1 },
+      async () => {
+        throw boom
+      },
+      { gate: openGate() },
+    )
     t.send(ev(1))
     t.send(ev(2))
     await Promise.resolve()
@@ -333,7 +372,7 @@ describe('createBatchedTransport', () => {
       { sendBatch: async b => sent.push(b) },
       { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 99 },
       () => {},
-      { sizeOf: item => item.size, maxBytes: 4 << 20 },
+      { gate: openGate(), sizeOf: item => item.size, maxBytes: 4 << 20 },
     )
     const items = [
       { id: 1, size: 3 << 20 },
@@ -358,7 +397,7 @@ describe('createBatchedTransport', () => {
       },
       { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 99 },
       () => {},
-      { names: IDENTIFY_NAMES },
+      { gate: openGate(), names: IDENTIFY_NAMES },
     )
     t.send(ev(1))
     t.send(ev(2))
@@ -372,7 +411,7 @@ describe('createBatchedTransport', () => {
     const cfg = resolveBatchConfig({ maxSize: 5000, maxWaitMs: -1 })
     expect(cfg).toEqual({ maxSize: 1000, maxWaitMs: 5000, maxQueueSize: 10_000 })
     expect(warn).toHaveBeenCalledTimes(2)
-    createBatchedTransport({ sendBatch: async () => {} }, cfg)
+    createBatchedTransport({ sendBatch: async () => {} }, cfg, undefined, { gate: openGate() })
     expect(warn).toHaveBeenCalledTimes(2)
     warn.mockRestore()
   })
@@ -383,7 +422,7 @@ describe('createBatchedTransport', () => {
       { sendBatch: async b => sent.push(b) },
       { maxSize: 99, maxWaitMs: 10_000, maxQueueSize: 99 },
       () => {},
-      { sizeOf: item => item.size, maxBytes: 10 },
+      { gate: openGate(), sizeOf: item => item.size, maxBytes: 10 },
     )
     const items = [
       { id: 1, size: 15 },
@@ -550,5 +589,390 @@ describe('createBatchedTransport', () => {
     expect(delivered).toBe(300_000)
     expect(errors).toHaveLength(0)
     warn.mockRestore()
+  })
+})
+
+const EVENTS = 'sdk.events.v1'
+const IDENTIFY = 'sdk.profiles.v1'
+const MIN = 60_000
+
+/** An answer serving both packages at minor, where the SDK needs 2. */
+const serving = (minor: number) =>
+  create(CheckCompatibilityResponseSchema, {
+    serverVersion: '1.0.0',
+    packages: [
+      { name: EVENTS, minor, status: PackageStatus.SERVED },
+      { name: IDENTIFY, minor, status: PackageStatus.SERVED },
+    ],
+  })
+
+const unimplemented = () => new ConnectError('404 Not Found', Code.Unimplemented)
+
+/** A CheckCompatibility server whose answer can change between calls. It serves minor 2 until told otherwise. */
+const server = () => {
+  let reply = async (): Promise<CheckCompatibilityResponse> => serving(2)
+  const s = {
+    calls: 0,
+    check: (() => {
+      s.calls++
+      return reply()
+    }) as CheckFn,
+    serve: (minor: number) => {
+      reply = async () => serving(minor)
+    },
+    /** Each call fails with an error of its own, as each real call does. */
+    fail: () => {
+      reply = async () => {
+        throw new ConnectError('the server is down', Code.Unavailable)
+      }
+    },
+    unimplemented: () => {
+      reply = async () => {
+        throw unimplemented()
+      }
+    },
+    /** Each call hangs until 10 s pass, then fails as the client's request timeout does. */
+    hang: () => {
+      reply = () =>
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new ConnectError('the operation timed out', Code.DeadlineExceeded)), 10_000),
+        )
+    },
+  }
+  return s
+}
+
+/** A transport for pkg behind a real gate asking s, retrying every 50 ms when nothing holds it. */
+function gated(
+  s: ReturnType<typeof server>,
+  opts: { send?: Sink<unknown>['sendBatch']; maxQueueSize?: number; pkg?: string; chunk?: number } = {},
+) {
+  const sent: unknown[][] = []
+  const errors: { err: unknown; events: unknown[] }[] = []
+  const gate = new Gate({
+    check: s.check,
+    sdk: 'sdk-node',
+    version: '0.2.0',
+    requiredMinors: { [EVENTS]: 2, [IDENTIFY]: 2 },
+    random: () => 0.5,
+  })
+  const maxQueueSize = opts.maxQueueSize ?? 99
+  const identifies = opts.pkg === IDENTIFY
+  const t = createBatchedTransport(
+    {
+      sendBatch:
+        opts.send ??
+        (async b => {
+          sent.push(b)
+        }),
+    },
+    { maxSize: 99, maxWaitMs: 50, maxQueueSize },
+    (err, events) => errors.push({ err, events }),
+    {
+      gate: gate.queue(opts.pkg ?? EVENTS, identifies ? 'identifies' : 'events', maxQueueSize),
+      names: identifies ? IDENTIFY_NAMES : undefined,
+      // chunk splits a batch into requests of that many items, without a size trigger.
+      sizeOf: opts.chunk === undefined ? undefined : () => 1,
+      maxBytes: opts.chunk,
+    },
+  )
+  return { t, sent, errors }
+}
+
+describe('createBatchedTransport on the CheckCompatibility gate', () => {
+  let errorLog: MockInstance
+  let warnLog: MockInstance
+  let infoLog: MockInstance
+  const lines = (spy: MockInstance) => spy.mock.calls.map(call => call[0])
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    warnLog = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    infoLog = vi.spyOn(console, 'info').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('holds while the server is behind', async () => {
+    const s = server()
+    s.serve(1)
+    const { t, sent, errors } = gated(s)
+    t.send(ev(1))
+    t.send(ev(2))
+    t.send(ev(3))
+    await t.flush()
+    expect(sent).toEqual([])
+    expect(lines(errorLog)).toEqual([
+      '[Pug SDK] holding events: this server serves sdk.events.v1 minor 1, and sdk-node 0.2.0 needs minor 2 or' +
+        ' later. They are kept (up to 99) and sent once the server is upgraded. https://compat.pugs.dev/#sdk-node',
+    ])
+
+    s.serve(2)
+    await vi.advanceTimersByTimeAsync(6 * MIN)
+    expect(sent).toEqual([[ev(1), ev(2), ev(3)]])
+    expect(errors).toEqual([])
+    expect(errorLog).toHaveBeenCalledTimes(1)
+    expect(lines(infoLog)).toEqual(['[Pug SDK] the server now serves sdk.events.v1 minor 2; sending held events.'])
+  })
+
+  it('holds against a server without CheckCompatibility', async () => {
+    const s = server()
+    s.unimplemented()
+    const { t, sent, errors } = gated(s)
+    t.send(ev(1))
+    await t.flush()
+    await vi.advanceTimersByTimeAsync(30 * MIN)
+    expect(sent).toEqual([])
+    expect(errors).toEqual([])
+    // Once at the flush, then every 5 minutes.
+    expect(s.calls).toBe(7)
+    expect(lines(errorLog)).toEqual([
+      "[Pug SDK] holding events: this server doesn't answer CheckCompatibility, so it is older than sdk-node 0.2.0" +
+        ' supports. They are kept (up to 99) and sent once the server is upgraded. https://compat.pugs.dev/#sdk-node',
+    ])
+  })
+
+  it('waits out CheckCompatibility failures', async () => {
+    const s = server()
+    s.fail()
+    const { t, sent, errors } = gated(s)
+    t.send(ev(1))
+    await t.flush()
+    // A flush during the backoff asks nothing and warns about the same failure again.
+    await t.flush()
+    expect(s.calls).toBe(1)
+    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(s.calls).toBe(3)
+    expect(sent).toEqual([])
+
+    s.serve(2)
+    await vi.advanceTimersByTimeAsync(20_000 - 1)
+    expect(sent).toEqual([])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(sent).toEqual([[ev(1)]])
+    expect(s.calls).toBe(4)
+    expect(errors).toEqual([])
+    expect(lines(warnLog)).toEqual(Array(3).fill('[Pug SDK] CheckCompatibility failed, 1 event kept, will retry:'))
+    expect(new Set(warnLog.mock.calls.map(call => call[1])).size).toBe(3)
+  })
+
+  it('overflows while held as before', async () => {
+    const s = server()
+    s.serve(1)
+    const { t, sent, errors } = gated(s, { maxQueueSize: 3 })
+    for (let i = 1; i <= 3; i++) {
+      t.send(ev(i))
+    }
+    await t.flush()
+    t.send(ev(4))
+    t.send(ev(5))
+    expect(errors).toEqual([
+      { err: expect.objectContaining({ message: 'queue overflow: dropped oldest event' }), events: [ev(1)] },
+      { err: expect.objectContaining({ message: 'queue overflow: dropped oldest event' }), events: [ev(2)] },
+    ])
+
+    s.serve(2)
+    await vi.advanceTimersByTimeAsync(5 * MIN)
+    expect(sent).toEqual([[ev(3), ev(4), ev(5)]])
+  })
+
+  it('close reports held items', async () => {
+    const s = server()
+    s.serve(1)
+    const { t, sent, errors } = gated(s)
+    for (let i = 1; i <= 3; i++) {
+      t.send(ev(i))
+    }
+    await t.flush()
+    await t.close()
+    expect(sent).toEqual([])
+    expect(s.calls).toBe(1)
+    expect(errors).toEqual([{ err: expect.any(IncompatibleError), events: [ev(1), ev(2), ev(3)] }])
+    expect(errorLog.mock.calls.at(-1)).toEqual([
+      '[Pug SDK] Client closed, 3 events dropped while held:',
+      'this server serves sdk.events.v1 minor 1, and sdk-node 0.2.0 needs minor 2 or later. https://compat.pugs.dev/#sdk-node',
+    ])
+  })
+
+  it('close asks once with no answer', async () => {
+    const s = server()
+    s.hang()
+    const { t, sent, errors } = gated(s)
+    t.send(ev(1))
+    let closed = false
+    const closing = t.close().then(() => {
+      closed = true
+    })
+    await vi.advanceTimersByTimeAsync(10_000 - 1)
+    expect(closed).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    await closing
+    expect(s.calls).toBe(1)
+    expect(sent).toEqual([])
+    expect(errors).toEqual([{ err: expect.objectContaining({ code: Code.DeadlineExceeded }), events: [ev(1)] }])
+    expect(lines(errorLog)).toEqual(['[Pug SDK] Client closed, 1 event dropped after CheckCompatibility failed:'])
+  })
+
+  it('close during a failure backoff asks once', async () => {
+    const s = server()
+    s.fail()
+    const { t, sent, errors } = gated(s)
+    t.send(ev(1))
+    await t.flush()
+    expect(s.calls).toBe(1)
+    s.serve(2)
+    // 5 s of backoff are left, and close() asks at once instead of waiting them out.
+    await t.close()
+    expect(s.calls).toBe(2)
+    expect(sent).toEqual([[ev(1)]])
+    expect(errors).toEqual([])
+  })
+
+  describe('a send answered Unimplemented re-checks', () => {
+    it('a hold keeps the batch', async () => {
+      const s = server()
+      const sent: unknown[][] = []
+      const { t, errors } = gated(s, {
+        chunk: 2,
+        send: async b => {
+          if (s.calls === 1) {
+            s.serve(1)
+            throw unimplemented()
+          }
+          sent.push(b)
+        },
+      })
+      t.send(ev(1))
+      t.send(ev(2))
+      t.send(ev(3))
+      await t.flush()
+      expect(s.calls).toBe(2)
+      expect(errors).toEqual([])
+      // The gate logged the hold, so there is no "Transient error" line.
+      expect(warnLog).not.toHaveBeenCalled()
+      expect(lines(errorLog)).toEqual([
+        expect.stringContaining('holding events: this server serves sdk.events.v1 minor 1'),
+      ])
+
+      s.serve(2)
+      await vi.advanceTimersByTimeAsync(5 * MIN)
+      expect(sent).toEqual([[ev(1), ev(2)], [ev(3)]])
+    })
+
+    it('served drops it as today', async () => {
+      const s = server()
+      const answered = unimplemented()
+      const { t, errors } = gated(s, {
+        send: async () => {
+          throw answered
+        },
+      })
+      t.send(ev(1))
+      await t.flush()
+      expect(s.calls).toBe(2)
+      expect(errors).toEqual([{ err: answered, events: [ev(1)] }])
+      expect(errorLog).toHaveBeenCalledWith('[Pug SDK] Permanent error, 1 event dropped (will NOT retry):', answered)
+    })
+
+    it('a batch answered unimplemented whose re-ask fails is kept', async () => {
+      const s = server()
+      const sends: unknown[][] = []
+      const { t, errors } = gated(s, {
+        send: async b => {
+          sends.push(b)
+          if (sends.length === 1) {
+            s.fail()
+            throw unimplemented()
+          }
+        },
+      })
+      t.send(ev(1))
+      await t.flush()
+      expect(s.calls).toBe(2)
+      expect(errors).toEqual([])
+      expect(lines(warnLog)).toEqual(['[Pug SDK] CheckCompatibility failed, 1 event kept, will retry:'])
+
+      await vi.advanceTimersByTimeAsync(5000 - 1)
+      expect(sends).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(sends).toEqual([[ev(1)], [ev(1)]])
+      expect(errors).toEqual([])
+    })
+
+    it('close during the re-ask reports the batch', async () => {
+      const s = server()
+      const answered = unimplemented()
+      const { t, errors } = gated(s, {
+        chunk: 2,
+        send: async () => {
+          s.hang()
+          throw answered
+        },
+      })
+      t.send(ev(1))
+      t.send(ev(2))
+      t.send(ev(3))
+      void t.flush()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(s.calls).toBe(2)
+      const closing = t.close()
+      await vi.advanceTimersByTimeAsync(10_000)
+      await closing
+      expect(errors).toEqual([{ err: answered, events: [ev(1), ev(2), ev(3)] }])
+      expect(errorLog.mock.calls.at(-1)).toEqual([
+        '[Pug SDK] Client closed, 3 events dropped after a send answered Unimplemented:',
+        answered,
+      ])
+    })
+  })
+
+  it('a partial identify answered Unimplemented re-checks', async () => {
+    const s = server()
+    const sent: unknown[][] = []
+    const { t, errors } = gated(s, {
+      pkg: IDENTIFY,
+      send: async b => {
+        if (s.calls === 1) {
+          s.serve(1)
+          throw new PartialSendError(2, unimplemented())
+        }
+        sent.push(b)
+      },
+    })
+    for (let i = 1; i <= 4; i++) {
+      t.send(ev(i))
+    }
+    await t.flush()
+    expect(errors).toEqual([])
+    expect(lines(errorLog)).toEqual([expect.stringContaining('holding identifies: this server serves sdk.profiles.v1')])
+
+    s.serve(2)
+    await vi.advanceTimersByTimeAsync(5 * MIN)
+    expect(sent).toEqual([[ev(3), ev(4)]])
+  })
+
+  it('an empty queue asks nothing', async () => {
+    const s = server()
+    const { t } = gated(s)
+    await t.flush()
+    await t.close()
+    expect(s.calls).toBe(0)
+  })
+
+  it("a held queue's timer is unref'd", async () => {
+    const s = server()
+    s.serve(1)
+    const timers = vi.spyOn(globalThis, 'setTimeout')
+    const { t } = gated(s)
+    t.send(ev(1))
+    await t.flush()
+    expect(timers.mock.calls.at(-1)?.[1]).toBe(5 * MIN)
+    const held = timers.mock.results.at(-1)?.value as NodeJS.Timeout
+    expect(held.hasRef()).toBe(false)
   })
 })

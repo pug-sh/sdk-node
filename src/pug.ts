@@ -9,6 +9,7 @@ import {
   resolveBatchConfig,
 } from './batch.js'
 import { toPugError } from './errors.js'
+import type { QueueGate } from './gate.js'
 import { type Event, EventSchema } from './gen/sdk/events/v1/events_pb.js'
 import { type IdentifyRequest, IdentifyRequestSchema } from './gen/sdk/profiles/v1/profiles_pb.js'
 import { log } from './logger.js'
@@ -61,6 +62,13 @@ const eventSize = (event: Event): number => toBinary(EventSchema, event).byteLen
 
 const identifySize = (req: IdentifyRequest): number => toBinary(IdentifyRequestSchema, req).byteLength
 
+// Lets every send through, until the client checks compatibility.
+const OPEN_GATE: QueueGate = {
+  ready: async () => ({ kind: 'run' }),
+  recheck: async () => ({ kind: 'run' }),
+  final: async () => ({ kind: 'run' }),
+}
+
 const hasNonFinite = (value: JsonValue): boolean =>
   typeof value === 'number'
     ? !Number.isFinite(value)
@@ -90,13 +98,13 @@ export class Pug {
       createEventSink(this.rpc.events),
       batch,
       (err, events) => onError?.(err, { events, identifies: [] }),
-      { sizeOf: eventSize, maxBytes: MAX_EVENT_BATCH_BYTES },
+      { gate: OPEN_GATE, sizeOf: eventSize, maxBytes: MAX_EVENT_BATCH_BYTES },
     )
     this.identifyQueue = createBatchedTransport(
       createIdentifySink(this.rpc.profilesSdk),
       batch,
       (err, identifies) => onError?.(err, { events: [], identifies }),
-      { names: IDENTIFY_NAMES, sizeOf: identifySize, maxBytes: MAX_IDENTIFY_BATCH_BYTES },
+      { gate: OPEN_GATE, names: IDENTIFY_NAMES, sizeOf: identifySize, maxBytes: MAX_IDENTIFY_BATCH_BYTES },
     )
   }
 
