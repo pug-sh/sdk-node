@@ -14,29 +14,20 @@
 # never touch BSR (proto/ + src/gen are committed). To bump: run `make proto-latest` for the
 # newest commit, set PROTO_COMMIT below, then `make sync-protos && make protos` and review the diff.
 PROTO_MODULE  := buf.build/pugsh/pug
-PROTO_COMMIT  := e5157e4cd5d14f2cab17959bbf29c899
-# While PROTO_COMMIT predates public/protocol/v1, sync-protos and check-proto-pin take the package
-# from PROTOCOL_COMMIT. After that PROTOCOL_COMMIT goes unused, and the repin deletes it.
-PROTOCOL_COMMIT := 469145e8b75c4c4eab9c3632a609848c
+PROTO_COMMIT  := 469145e8b75c4c4eab9c3632a609848c
 
 # The --path allowlist for `buf export`; buf pulls in transitive imports (buf/validate, google WKTs)
 # automatically. Node is a server SDK, so unlike the web client it also vendors the shared/**
-# services it consumes. Add a --path when the SDK starts consuming a new package. A --path that
-# matches nothing at the pinned commit is skipped without an error, which is why both targets check
-# for public/protocol/v1 after the export. The fallback takes only that package's own files
-# (--exclude-imports), so buf/validate stays at PROTO_COMMIT's version.
+# services it consumes. Add a --path when the SDK starts consuming a new package.
 PROTO_PATHS := --path sdk --path common/events/v1 --path common/v1/property_value.proto \
   --path public/protocol/v1 --path shared/activity/v1 --path shared/insights/v1 \
   --path shared/profiles/v1
-PROTOCOL_PATHS := --exclude-imports --path public/protocol/v1
 
 # Re-vendor proto/ from the pinned BSR commit. `buf export` is a read-only download.
 sync-protos:
 	@command -v buf >/dev/null || { echo "buf CLI required: https://buf.build/docs/installation"; exit 1; }
 	rm -rf proto
 	buf export $(PROTO_MODULE):$(PROTO_COMMIT) --output proto $(PROTO_PATHS)
-	test -d proto/public/protocol/v1 || \
-	  buf export $(PROTO_MODULE):$(PROTOCOL_COMMIT) --output proto $(PROTOCOL_PATHS)
 	@echo "Synced SDK protos into proto/ at $(PROTO_COMMIT). Run 'make protos' to regenerate src/gen."
 
 # Release gate: proto/ must be exactly what the pinned commit exports, so nothing ships hand-patched
@@ -45,8 +36,6 @@ check-proto-pin:
 	@command -v buf >/dev/null || { echo "buf CLI required: https://buf.build/docs/installation"; exit 1; }
 	@rm -rf .proto-pin-check
 	@buf export $(PROTO_MODULE):$(PROTO_COMMIT) --output .proto-pin-check $(PROTO_PATHS)
-	@test -d .proto-pin-check/public/protocol/v1 || \
-	  buf export $(PROTO_MODULE):$(PROTOCOL_COMMIT) --output .proto-pin-check $(PROTOCOL_PATHS)
 	@diff -r proto .proto-pin-check \
 	  && { rm -rf .proto-pin-check; echo "proto/ matches $(PROTO_MODULE):$(PROTO_COMMIT)."; } \
 	  || { rm -rf .proto-pin-check; echo "proto/ diverges from $(PROTO_COMMIT): bump PROTO_COMMIT, then 'make sync-protos protos'."; exit 1; }

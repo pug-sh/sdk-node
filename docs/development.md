@@ -35,8 +35,7 @@ of `src/gen`: nothing reads it at run time, so generating it would ship it in `d
 `scripts/gen-protocol.mjs` reads it at build time instead, through `buf build`, and writes the minor
 of each package the client calls into `protocol.json` and `src/protocol.generated.ts` (`REQUIRES`).
 It fails the build on a package the table lacks or has removed. `make check-codegen` diffs both
-files with `src/gen`. While `PROTO_COMMIT` predates the package, `sync-protos` and `check-proto-pin`
-take it from `PROTOCOL_COMMIT`.
+files with `src/gen`.
 
 ## Setup
 
