@@ -7,7 +7,7 @@
 Open-source product analytics SDK for Node.js, from [Pug](https://pug.sh): server-side event
 tracking, profile identify, and reads of profiles, activity, and insights.
 
-It is instance-based and authenticates with a **private** project API key (`prv_…`). Ingestion
+It is instance-based and authenticates with a **private** project API key (`prv_...`). Ingestion
 never throws, so a tracking call can't take down your request path.
 
 ## Install
@@ -76,14 +76,14 @@ await pug.close()
 
 | Option     | Type                   | Default         | Description                                                                             |
 | ---------- | ---------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `apiKey`   | `string`               | -               | **Required.** Private project key (`prv_…`).                                            |
+| `apiKey`   | `string`               | -               | **Required.** Private project key (`prv_...`).                                          |
 | `endpoint` | `string`               | hosted endpoint | Pug server origin.                                                                      |
 | `batch`    | `Partial<BatchConfig>` | see below       | Batching overrides; the event and identify queues each get these settings.              |
 | `onError`  | `(err, lost) => void`  | no-op           | Dead-letter / diagnostics hook for queued events and identifies that weren't delivered. |
 
 ```ts
 new Pug({
-  apiKey, // required, prv_…
+  apiKey, // required, prv_...
   endpoint, // default: hosted endpoint
   batch: { maxSize: 100, maxWaitMs: 5000, maxQueueSize: 10_000 },
   onError: (err, { events, identifies }) => {
@@ -102,12 +102,12 @@ new Pug({
 
 `track` options: `timestamp` (epoch ms override), `sessionId` (per-call session override),
 `location` (the visitor's location, see below).
-`identify` options: `anonymousId` (must start with `anon-`; triggers anon→identified merge),
-`deviceId`. A trait holding `NaN` or `Infinity` is skipped with a warning, as `track()` skips such
-a property; the server would store it as a string. An event or identify over 900 KiB is dropped at
-the call, to stay clear of the server's 1 MiB message limit. `distinctId` and `externalId` must not
-start with `cookieless-` or `crawler-`, which the server reserves for ids it derives itself; such a
-call is logged and dropped.
+`identify` options: `anonymousId` (must start with `anon-`; triggers an anonymous-to-identified
+merge), `deviceId`. A trait holding `NaN` or `Infinity` is skipped with a warning, as `track()`
+skips such a property; the server would store it as a string. An event or identify over 900 KiB is
+dropped at the call, to stay clear of the server's 1 MiB message limit. `distinctId` and
+`externalId` must not start with `cookieless-` or `crawler-`, which the server reserves for ids it
+derives itself; such a call is logged and dropped.
 
 A property holding an object of nothing but `seconds` and `nanos`, such as
 `{ seconds: 12, nanos: 500_000_000 }`, is sent as a duration, and the well-known Duration fields
@@ -157,7 +157,21 @@ These require a private key and run in your control flow:
 Reads leave out traffic tagged as a bot at ingest unless you set `includeBots: true` (for
 `profiles.get` and `getByExternalId`, pass it as a second argument).
 
-Errors normalize to `PugError`, which carries the underlying Connect `code` and `cause`.
+Errors normalize to `PugError`, which carries the underlying Connect `code` and `cause`. A read of
+a package the server doesn't serve at the version this release needs fails without being sent,
+with an `IncompatibleError`: a `PugError` with the code `Unimplemented` whose message says why and
+links to the fix. Reads take no signal or timeout of their own; with no answer yet, a read first
+waits for the shared compatibility check, up to its 10 s timeout, and fails with the check's error
+if the check fails.
+
+## Server compatibility
+
+Before its first send or read, the client asks the server which protocol versions it serves.
+Against a server that doesn't serve what this release needs, including one too old to answer, the
+client keeps events and identifies in memory (up to `batch.maxQueueSize` each) and sends them once
+the server is upgraded, fails the reads the server can't answer with an `IncompatibleError`, and at
+`close()` hands whatever is still held to `onError`. Upgrade a self-hosted server before the SDK,
+and route `/public.protocol.v1.ProtocolService/` to it like the other API paths.
 
 ## Contributing
 
