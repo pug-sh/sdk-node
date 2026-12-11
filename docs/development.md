@@ -17,17 +17,25 @@ code is committed under `src/gen/` (compiled into `dist/gen/` and shipped), so a
 `npm install` needs **no `@buf` registry entry** in their `.npmrc`. The `.proto` sources are
 mirrored under `proto/` from a **pinned** BSR commit. See the `Makefile`:
 
-| Command                | What it does                                                                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make sync-protos`     | `buf export buf.build/pugsh/pug:$(PROTO_COMMIT)` (read-only) → `proto/` mirror, allowlisted to the SDK packages (incl. the server-only `shared/**`). Needs BSR network. |
-| `make protos`          | `buf generate` (local `protoc-gen-es`) → `src/gen/`, then `make typed-events`. Offline.                                                                                 |
-| `make typed-events`    | Regenerate `src/well-known-events.generated.ts` from a throwaway compile of `src/gen`.                                                                                  |
-| `make proto-latest`    | Print the newest commit on the module's `main` branch (to bump `PROTO_COMMIT`).                                                                                         |
-| `make check-proto-pin` | Re-export the pinned commit and fail if `proto/` differs from it. Release gate; needs BSR network.                                                                      |
+| Command                | What it does                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `make sync-protos`     | `buf export buf.build/pugsh/pug:$(PROTO_COMMIT)` (read-only) into the `proto/` mirror, allowlisted to the SDK packages (incl. the server-only `shared/**`). Needs BSR network. |
+| `make protos`          | `buf generate` (local `protoc-gen-es`) into `src/gen/`, leaving out `table.proto`; then `scripts/gen-protocol.mjs` and `make typed-events`. Offline.                           |
+| `make typed-events`    | Regenerate `src/well-known-events.generated.ts` from a throwaway compile of `src/gen`.                                                                                         |
+| `make proto-latest`    | Print the newest commit on the module's `main` branch (to bump `PROTO_COMMIT`).                                                                                                |
+| `make check-proto-pin` | Re-export the pinned commit and fail if `proto/` differs from it. Release gate; needs BSR network.                                                                             |
 
 To take a newer schema: run `make proto-latest`, set `PROTO_COMMIT` in the `Makefile`, then
 `make sync-protos && make protos`, and review + commit the `proto/` + `src/gen/` diff. Builds and
 CI never touch the BSR; they compile the committed snapshot.
+
+`public/protocol/v1` is vendored too: `protocol.proto` holds `CheckCompatibility`, which the client
+asks before its first send or read, and `table.proto` holds pug's version table. The table stays out
+of `src/gen`: nothing reads it at run time, so generating it would ship it in `dist/` for nothing.
+`scripts/gen-protocol.mjs` reads it at build time instead, through `buf build`, and writes the minor
+of each package the client calls into `protocol.json` and `src/protocol.generated.ts` (`REQUIRES`).
+It fails the build on a package the table lacks or has removed. `make check-codegen` diffs both
+files with `src/gen`.
 
 ## Setup
 
@@ -39,7 +47,7 @@ bun install   # or: npm install (no .npmrc / registry config needed)
 
 | Command              | What it does                                               |
 | -------------------- | ---------------------------------------------------------- |
-| `bun run build`      | `prebuild` (stamp `version.ts`) → `tsc` → `dist/`          |
+| `bun run build`      | `prebuild` (stamp `version.ts`), then `tsc` into `dist/`   |
 | `bun run watch`      | `tsc -w` incremental rebuilds                              |
 | `bun run test`       | `vitest run` (one-shot)                                    |
 | `bun run test:watch` | `vitest` in watch mode                                     |
@@ -72,16 +80,18 @@ definition), and unknown kinds fall back to the loose-property heuristic.
 
 ## Source layout
 
-| File                          | Responsibility                                                                                                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pug.ts`                      | `Pug` client: ingestion (`track`/`identify`) + reads facade.                                                                                                                          |
-| `track.ts`                    | `toEvent`: builds/validates Event protos, maps JS → PropertyValue.                                                                                                                    |
-| `batch.ts`                    | In-memory batching transport, one per queue (events, identifies): buffer, flush, retry, dead-letter.                                                                                  |
-| `rpc.ts` / `api-transport.ts` | Connect clients + transport with the `x-api-key` interceptor.                                                                                                                         |
-| `transport.ts`                | The sinks the batch transports drain into: `BatchCreate` for events, `BatchIdentify` for identifies, falling back to one `Identify` per item when the server answers `Unimplemented`. |
-| `errors.ts`                   | `PugError` + `toPugError` normalization.                                                                                                                                              |
-| `well-known-events.ts`        | Public `TrackFn` / `TrackOptions` types over the generated catalog.                                                                                                                   |
-| `logger.ts`, `utils.ts`       | Console logger + constants (default endpoint/timeout).                                                                                                                                |
+| File                                   | Responsibility                                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pug.ts`                               | `Pug` client: ingestion (`track`/`identify`) + reads facade.                                                                                                                          |
+| `track.ts`                             | `toEvent`: builds/validates Event protos, maps JS values to PropertyValue.                                                                                                            |
+| `batch.ts`                             | In-memory batching transport, one per queue (events, identifies): buffer, flush, retry, dead-letter, and hold while the gate refuses to send.                                         |
+| `gate.ts`                              | The compatibility gate: asks `CheckCompatibility` once for every caller, re-asks on its schedule, and decides whether a queue sends and a read runs.                                  |
+| `protocol.ts`, `protocol.generated.ts` | The packages the client calls, read from the generated descriptors, and `REQUIRES`, the minor it needs of each (generated by `make protos`).                                          |
+| `rpc.ts` / `api-transport.ts`          | Connect clients + transport with the `x-api-key` interceptor, and a transport without it for `CheckCompatibility`.                                                                    |
+| `transport.ts`                         | The sinks the batch transports drain into: `BatchCreate` for events, `BatchIdentify` for identifies, falling back to one `Identify` per item when the server answers `Unimplemented`. |
+| `errors.ts`                            | `PugError`, `IncompatibleError` + `toPugError` normalization.                                                                                                                         |
+| `well-known-events.ts`                 | Public `TrackFn` / `TrackOptions` types over the generated catalog.                                                                                                                   |
+| `logger.ts`, `utils.ts`                | Console logger + constants (default endpoint/timeout).                                                                                                                                |
 
 ## Testing notes
 
@@ -91,7 +101,11 @@ definition), and unknown kinds fall back to the loose-property heuristic.
   client tests point `endpoint` at `http://localhost:1` and only exercise the client-side
   guard/validation paths that return before any send, or swap a queue for an array.
 - `e2e.test.ts` runs the client against an in-process Connect server on localhost, covering the
-  wire format, the API key header, and the `BatchIdentify` fallback on a server that 404s it.
+  wire format, the API key header, and the `BatchIdentify` fallback on a server that 404s it. The
+  server answers `CheckCompatibility` by default, serving every package at the minor the client
+  needs; a test passes its own handler to answer otherwise.
+- `gate.test.ts` drives the gate with a scripted `CheckFn` under fake time, and `batch.test.ts`
+  holds its queues on a real gate.
 - The throw-free ingestion contract is asserted with `expect(...).not.toThrow()` plus
   console spies that confirm the failure was logged.
 
@@ -105,7 +119,7 @@ Bump `version` in `package.json`, run `bun run build` to restamp `src/version.ts
 `make check-proto-pin ci`, packs, and publishes that tarball to npm through trusted publishing, with
 provenance.
 
-One-time setup: npmjs.com → `@pug-sh/node` → Settings → **Trusted publishing** → GitHub Actions,
+One-time setup: npmjs.com > `@pug-sh/node` > Settings > **Trusted publishing** > GitHub Actions,
 organization `pug-sh`, repository `sdk-node`, workflow `release.yml`, with `npm publish` allowed: a
 new configuration allows only `npm stage publish` by default, which rejects the workflow's
 `npm publish`. It must make its first publish within 2 days of being added.

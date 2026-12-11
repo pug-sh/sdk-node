@@ -1,11 +1,14 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { Code, ConnectError, type ConnectRouter } from '@connectrpc/connect'
+import { Code, ConnectError, type ConnectRouter, type ServiceImpl } from '@connectrpc/connect'
 import { connectNodeAdapter } from '@connectrpc/connect-node'
 import { afterEach, expect, it, vi } from 'vitest'
+import { PackageStatus, ProtocolService } from './gen/public/protocol/v1/protocol_pb.js'
 import { type Event, EventsService } from './gen/sdk/events/v1/events_pb.js'
 import { type IdentifyRequest, ProfilesSDKService } from './gen/sdk/profiles/v1/profiles_pb.js'
+import { REQUIRES } from './protocol.generated.js'
 import { type OnError, Pug } from './pug.js'
+import { SDK_VERSION } from './version.js'
 
 const stops: (() => Promise<void>)[] = []
 
@@ -14,9 +17,27 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-// Serves the routes on a free localhost port and returns a client pointed at it.
-const startServer = async (routes: (router: ConnectRouter) => void, onError?: OnError) => {
-  const server = createServer(connectNodeAdapter({ routes }))
+// A CheckCompatibility answer serving every package the SDK calls at the minor it needs.
+const servesAll = () => ({
+  serverVersion: 'test',
+  packages: Object.entries(REQUIRES).map(([name, minor]) => ({ name, minor, status: PackageStatus.SERVED })),
+})
+
+// Serves the routes on a free localhost port and returns a client pointed at it. CheckCompatibility
+// serves every package the SDK calls, unless check answers it.
+const startServer = async (
+  routes: (router: ConnectRouter) => void,
+  onError?: OnError,
+  check: ServiceImpl<typeof ProtocolService>['checkCompatibility'] = servesAll,
+) => {
+  const server = createServer(
+    connectNodeAdapter({
+      routes: router => {
+        router.service(ProtocolService, { checkCompatibility: check })
+        routes(router)
+      },
+    }),
+  )
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   stops.push(
     () =>
@@ -189,4 +210,52 @@ it("cuts each queue's requests at its byte limit", async () => {
 
   expect(eventBatches).toEqual([2, 1])
   expect(identifyBatches).toEqual([5, 1])
+})
+
+it('CheckCompatibility carries no API key', async () => {
+  const keys: Record<string, string | null> = {}
+  const pug = await startServer(
+    router => {
+      router.service(EventsService, {
+        batchCreate: (req, ctx) => {
+          keys.BatchCreate = ctx.requestHeader.get('x-api-key')
+          return { accepted: req.events.length }
+        },
+      })
+    },
+    undefined,
+    (_req, ctx) => {
+      keys.CheckCompatibility = ctx.requestHeader.get('x-api-key')
+      return servesAll()
+    },
+  )
+
+  pug.track('user_1', 'my.custom')
+  await pug.close()
+
+  expect(keys).toEqual({ CheckCompatibility: null, BatchCreate: 'prv_test' })
+})
+
+it('CheckCompatibility names the SDK', async () => {
+  const calls: unknown[] = []
+  const pug = await startServer(
+    router => {
+      router.service(EventsService, {
+        batchCreate: req => {
+          calls.push('BatchCreate')
+          return { accepted: req.events.length }
+        },
+      })
+    },
+    undefined,
+    req => {
+      calls.push({ sdk: req.sdk, sdkVersion: req.sdkVersion, requiredMinors: req.requiredMinors })
+      return servesAll()
+    },
+  )
+
+  pug.track('user_1', 'my.custom')
+  await pug.close()
+
+  expect(calls).toEqual([{ sdk: 'sdk-node', sdkVersion: SDK_VERSION, requiredMinors: REQUIRES }, 'BatchCreate'])
 })

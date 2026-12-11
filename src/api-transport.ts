@@ -21,3 +21,12 @@ export const createApiTransport = (
     useBinaryFormat: true,
   })
 }
+
+/** Builds the transport for CheckCompatibility, which needs no API key, so none is sent with it. */
+export const createProtocolTransport = (endpoint: string): Transport =>
+  createConnectTransport({
+    baseUrl: endpoint,
+    httpVersion: '1.1',
+    defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
+    useBinaryFormat: true,
+  })

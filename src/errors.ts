@@ -16,6 +16,18 @@ export class PugError extends Error {
   }
 }
 
+/**
+ * A read refused because this server doesn't serve the protocol version this release needs. The
+ * message names the package and the reason, and ends with a link that explains the fix. The code
+ * is Unimplemented.
+ */
+export class IncompatibleError extends PugError {
+  constructor(message: string) {
+    super(message, { code: Code.Unimplemented })
+    this.name = 'IncompatibleError'
+  }
+}
+
 /** Normalize any thrown value into a typed PugError, preserving the Connect code. */
 export const toPugError = (err: unknown): PugError => {
   if (err instanceof PugError) {

@@ -1,12 +1,35 @@
+import { create } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { describe, expect, it, vi } from 'vitest'
-import { PugError } from './errors.js'
+import { IncompatibleError, PugError } from './errors.js'
+import { CheckCompatibilityResponseSchema, PackageStatus } from './gen/public/protocol/v1/protocol_pb.js'
+import { type BatchCreateRequest, BatchCreateResponseSchema } from './gen/sdk/events/v1/events_pb.js'
 import type { IdentifyRequest } from './gen/sdk/profiles/v1/profiles_pb.js'
 import { ComplianceRequestStatus } from './gen/shared/profiles/v1/profiles_pb.js'
-import { Pug } from './pug.js'
+import { REQUIRES } from './protocol.generated.js'
+import { type OnError, Pug } from './pug.js'
+import type { RpcClients } from './rpc.js'
+import { SDK_VERSION } from './version.js'
 
 // endpoint is never dialed: no valid event is enqueued and the buffer is empty at close().
 const newClient = () => new Pug({ apiKey: 'prv_test', endpoint: 'http://localhost:1' })
+
+// A CheckCompatibility answer serving every package the SDK calls at the minor it needs, or at
+// the minors given.
+const serving = (minors: Record<string, number> = {}) =>
+  create(CheckCompatibilityResponseSchema, {
+    serverVersion: 'test',
+    packages: Object.entries({ ...REQUIRES, ...minors }).map(([name, minor]) => ({
+      name,
+      minor,
+      status: PackageStatus.SERVED,
+    })),
+  })
+
+// A stand-in for the client's CheckCompatibility client.
+const protocol = (minors: Record<string, number> = {}) => ({
+  checkCompatibility: vi.fn(async () => serving(minors)),
+})
 
 // Swaps the identify queue for an array of what it would have been handed.
 const queuedIdentifies = (pug: Pug): IdentifyRequest[] => {
@@ -137,6 +160,7 @@ describe('Pug', () => {
     const pug = newClient()
     // Inject a fake streaming client that throws as soon as iteration begins.
     ;(pug as unknown as { rpc: unknown }).rpc = {
+      protocol: protocol(),
       profiles: {
         list: async function* () {
           throw new ConnectError('denied', Code.PermissionDenied)
@@ -206,7 +230,11 @@ describe('Pug', () => {
     const get = vi.fn(async () => ({ profile: { id: 'p1' } }))
     const erasure = { requestId: 'r1', status: ComplianceRequestStatus.PENDING }
     const del = vi.fn(async () => erasure)
-    ;(pug as unknown as { rpc: unknown }).rpc = { activity: { getProfileSessions }, profiles: { get, delete: del } }
+    ;(pug as unknown as { rpc: unknown }).rpc = {
+      protocol: protocol(),
+      activity: { getProfileSessions },
+      profiles: { get, delete: del },
+    }
     await expect(pug.activity.profileSessions({ distinctId: 'p1', includeBots: true })).resolves.toEqual({
       sessions: [],
     })
@@ -215,5 +243,128 @@ describe('Pug', () => {
     expect(getProfileSessions).toHaveBeenCalledWith({ distinctId: 'p1', includeBots: true })
     expect(get).toHaveBeenCalledWith({ id: 'p1', includeBots: true })
     expect(del).toHaveBeenCalledWith({ id: 'p1' })
+  })
+
+  it('the first check waits for the first send', async () => {
+    vi.useFakeTimers()
+    try {
+      const pug = new Pug({ apiKey: 'prv_test', endpoint: 'http://localhost:1', batch: { maxWaitMs: 50 } })
+      const rpc = (pug as unknown as { rpc: RpcClients }).rpc
+      const calls: string[] = []
+      Object.assign(rpc.protocol, {
+        checkCompatibility: async () => {
+          calls.push('CheckCompatibility')
+          return serving()
+        },
+      })
+      Object.assign(rpc.events, {
+        batchCreate: async (req: BatchCreateRequest) => {
+          calls.push('BatchCreate')
+          return create(BatchCreateResponseSchema, { accepted: req.events.length })
+        },
+      })
+      pug.track('user_1', 'my.custom')
+      await vi.advanceTimersByTimeAsync(49)
+      expect(calls).toEqual([])
+      await vi.advanceTimersByTimeAsync(1)
+      expect(calls).toEqual(['CheckCompatibility', 'BatchCreate'])
+      await pug.close()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reads fail at once while their package holds', async () => {
+    const pug = newClient()
+    const query = vi.fn()
+    const get = vi.fn(async () => ({ profile: { id: 'p1' } }))
+    ;(pug as unknown as { rpc: unknown }).rpc = {
+      protocol: protocol({ 'shared.insights.v1': 0 }),
+      insights: { query },
+      profiles: { get },
+    }
+    const err = await pug.insights.query({}).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(IncompatibleError)
+    expect(err).toMatchObject({
+      code: Code.Unimplemented,
+      message: `this server serves shared.insights.v1 minor 0, and sdk-node ${SDK_VERSION} needs minor 1 or later. https://compat.pugs.dev/#sdk-node`,
+    })
+    expect(query).not.toHaveBeenCalled()
+    await expect(pug.profiles.get('p1')).resolves.toEqual({ id: 'p1' })
+  })
+
+  it("a read fails with the call's own error", async () => {
+    const pug = newClient()
+    const checkCompatibility = vi.fn(async () => {
+      throw new ConnectError('the server is down', Code.Unavailable)
+    })
+    const query = vi.fn()
+    ;(pug as unknown as { rpc: unknown }).rpc = { protocol: { checkCompatibility }, insights: { query } }
+    const err = await pug.insights.query({}).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(PugError)
+    expect(err).not.toBeInstanceOf(IncompatibleError)
+    expect(err).toMatchObject({ code: Code.Unavailable })
+    // With no answer, a read asks again even during the backoff.
+    await expect(pug.insights.query({})).rejects.toMatchObject({ code: Code.Unavailable })
+    expect(checkCompatibility).toHaveBeenCalledTimes(2)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('list checks the gate first', async () => {
+    const pug = newClient()
+    const list = vi.fn()
+    ;(pug as unknown as { rpc: unknown }).rpc = { protocol: protocol({ 'shared.profiles.v1': 0 }), profiles: { list } }
+    await expect(pug.profiles.list().next()).rejects.toBeInstanceOf(IncompatibleError)
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['events', 'sdk.events.v1'],
+    ['identifies', 'sdk.profiles.v1'],
+  ] as const)('close reports held %s to onError', async (queue, pkg) => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const onError = vi.fn<OnError>()
+    const pug = new Pug({ apiKey: 'prv_test', endpoint: 'http://localhost:1', onError })
+    ;(pug as unknown as { rpc: unknown }).rpc = { protocol: protocol({ [pkg]: 0 }) }
+    for (const id of ['user_1', 'user_2']) {
+      if (queue === 'events') {
+        pug.track(id, 'my.custom')
+      } else {
+        pug.identify(id)
+      }
+    }
+    await pug.close()
+    expect(onError).toHaveBeenCalledTimes(1)
+    const [reason, lost] = onError.mock.calls[0] ?? []
+    expect(reason).toBeInstanceOf(IncompatibleError)
+    expect(lost?.events.map(e => e.distinctId)).toEqual(queue === 'events' ? ['user_1', 'user_2'] : [])
+    expect(lost?.identifies.map(r => r.externalId)).toEqual(queue === 'identifies' ? ['user_1', 'user_2'] : [])
+    err.mockRestore()
+  })
+
+  it('close ends a check still in flight', async () => {
+    const pug = newClient()
+    let signal: AbortSignal | undefined
+    const checkCompatibility = vi.fn(
+      (_req: unknown, opts: { signal: AbortSignal }) =>
+        new Promise((_, reject) => {
+          signal = opts.signal
+          opts.signal.addEventListener('abort', () => reject(new ConnectError('aborted', Code.Canceled)))
+        }),
+    )
+    ;(pug as unknown as { rpc: unknown }).rpc = { protocol: { checkCompatibility }, profiles: { get: vi.fn() } }
+    const reading = pug.profiles.get('p1').catch((e: unknown) => e)
+    expect(signal?.aborted).toBe(false)
+    await pug.close()
+    expect(signal?.aborted).toBe(true)
+    expect(await reading).toMatchObject({ code: Code.Canceled })
+  })
+
+  it('reads work after close', async () => {
+    const pug = newClient()
+    await pug.close()
+    const get = vi.fn(async () => ({ profile: { id: 'p1' } }))
+    ;(pug as unknown as { rpc: unknown }).rpc = { protocol: protocol(), profiles: { get } }
+    await expect(pug.profiles.get('p1')).resolves.toEqual({ id: 'p1' })
   })
 })

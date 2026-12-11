@@ -2,5 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/*.mjs"],
   "ignore": ["src/gen/**"],
+  "ignoreBinaries": ["buf"],
   "ignoreDependencies": ["@bufbuild/protoc-gen-es"]
 }

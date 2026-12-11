@@ -9,25 +9,35 @@ import {
   resolveBatchConfig,
 } from './batch.js'
 import { toPugError } from './errors.js'
+import { Gate } from './gate.js'
 import { type Event, EventSchema } from './gen/sdk/events/v1/events_pb.js'
 import { type IdentifyRequest, IdentifyRequestSchema } from './gen/sdk/profiles/v1/profiles_pb.js'
 import { log } from './logger.js'
+import { REQUIRES } from './protocol.generated.js'
+import { PKG_ACTIVITY, PKG_EVENTS, PKG_IDENTIFY, PKG_INSIGHTS, PKG_PROFILES, SDK_NAME } from './protocol.js'
 import { createRpcClients, type RpcClients } from './rpc.js'
 import { formatValidationError, type JsonValue, type TrackFn, type TrackOptions, toEvent } from './track.js'
 import { createEventSink, createIdentifySink } from './transport.js'
 import { DEFAULT_ENDPOINT, isPlainObject } from './utils.js'
+import { SDK_VERSION } from './version.js'
 
 export interface Options {
-  /** Project API key. Server SDKs use a private key (`prv_…`). */
+  /** Project API key. Server SDKs use a private key (`prv_...`). */
   readonly apiKey: string
   /** Pug server origin. Defaults to the hosted endpoint. */
   readonly endpoint?: string
-  /** Batching overrides; events and identifies each get a queue with these settings. */
+  /**
+   * Batching overrides; events and identifies each get a queue with these settings. While the
+   * server doesn't serve what this release needs, a queue holds its items and retries when the
+   * compatibility check runs again, every 5 minutes, instead of after `maxWaitMs`.
+   */
   readonly batch?: Partial<BatchConfig>
   /**
    * Dead-letter / diagnostics hook for queued events and identifies that could not be delivered
    * (refused by the server, permanent send failure, queue overflow, or still-undelivered at `close()`).
-   * Refused ones come with a `RefusedError`, and sending them again would be refused too.
+   * Refused ones come with a `RefusedError`, and sending them again would be refused too. Ones still
+   * held at `close()`, because the server doesn't serve the protocol version this release needs,
+   * come with an `IncompatibleError`.
    */
   readonly onError?: OnError
 }
@@ -41,7 +51,7 @@ export interface Undelivered {
 export type OnError = (err: unknown, lost: Undelivered) => void
 
 export interface IdentifyOptions {
-  /** SDK anonymous id (must start with "anon-"). Triggers anon→identified merge. */
+  /** SDK anonymous id (must start with "anon-"). Triggers an anonymous-to-identified merge. */
   readonly anonymousId?: string
   readonly deviceId?: string
 }
@@ -68,6 +78,7 @@ const hasNonFinite = (value: JsonValue): boolean =>
 
 export class Pug {
   private readonly rpc: RpcClients
+  private readonly gate: Gate
   private readonly eventQueue: BatchedTransport<Event>
   private readonly identifyQueue: BatchedTransport<IdentifyRequest>
   private readonly sessionId = uuidv7()
@@ -83,6 +94,13 @@ export class Pug {
     const endpoint = options.endpoint || DEFAULT_ENDPOINT
 
     this.rpc = createRpcClients(endpoint, options.apiKey)
+    this.gate = new Gate({
+      // Read through this.rpc at call time, so tests can swap the client.
+      check: (req, signal) => this.rpc.protocol.checkCompatibility(req, { signal }),
+      sdk: SDK_NAME,
+      version: SDK_VERSION,
+      requiredMinors: REQUIRES,
+    })
     // Resolved once, so an invalid setting warns once rather than once per queue.
     const batch = resolveBatchConfig(options.batch)
     const onError = options.onError
@@ -90,13 +108,22 @@ export class Pug {
       createEventSink(this.rpc.events),
       batch,
       (err, events) => onError?.(err, { events, identifies: [] }),
-      { sizeOf: eventSize, maxBytes: MAX_EVENT_BATCH_BYTES },
+      {
+        gate: this.gate.queue(PKG_EVENTS, 'events', batch.maxQueueSize),
+        sizeOf: eventSize,
+        maxBytes: MAX_EVENT_BATCH_BYTES,
+      },
     )
     this.identifyQueue = createBatchedTransport(
       createIdentifySink(this.rpc.profilesSdk),
       batch,
       (err, identifies) => onError?.(err, { events: [], identifies }),
-      { names: IDENTIFY_NAMES, sizeOf: identifySize, maxBytes: MAX_IDENTIFY_BATCH_BYTES },
+      {
+        gate: this.gate.queue(PKG_IDENTIFY, 'identifies', batch.maxQueueSize),
+        names: IDENTIFY_NAMES,
+        sizeOf: identifySize,
+        maxBytes: MAX_IDENTIFY_BATCH_BYTES,
+      },
     )
   }
 
@@ -188,7 +215,9 @@ export class Pug {
   /**
    * Send the currently-queued events and identifies now. Resolves when those attempts settle,
    * not a guarantee the queues are empty, since a transient failure re-queues for a later
-   * flush. Use `close()` to drain fully on shutdown.
+   * flush. While the server doesn't serve what this release needs, a queue is held and sends
+   * nothing; the compatibility check runs again every 5 minutes. Use `close()` to drain fully on
+   * shutdown.
    */
   async flush(): Promise<void> {
     await Promise.all([this.eventQueue.flush(), this.identifyQueue.flush()])
@@ -200,44 +229,50 @@ export class Pug {
    */
   async close(): Promise<void> {
     this.closed = true
-    await Promise.all([this.eventQueue.close(), this.identifyQueue.close()])
+    try {
+      await Promise.all([this.eventQueue.close(), this.identifyQueue.close()])
+    } finally {
+      // Ends a call still in flight, such as a background refresh.
+      this.gate.close()
+    }
   }
 
   // --- reads (private key; throw PugError) ---------------------------------
 
   readonly profiles = {
     get: (id: string, opts?: { includeBots?: boolean }) =>
-      this.read(() => this.rpc.profiles.get({ id, ...opts }).then(r => r.profile)),
+      this.read(PKG_PROFILES, () => this.rpc.profiles.get({ id, ...opts }).then(r => r.profile)),
     getByExternalId: (externalId: string, opts?: { includeBots?: boolean }) =>
-      this.read(() => this.rpc.profiles.getByExternalId({ externalId, ...opts }).then(r => r.profile)),
-    delete: (id: string) => this.read(() => this.rpc.profiles.delete({ id })),
+      this.read(PKG_PROFILES, () => this.rpc.profiles.getByExternalId({ externalId, ...opts }).then(r => r.profile)),
+    delete: (id: string) => this.read(PKG_PROFILES, () => this.rpc.profiles.delete({ id })),
     /** Auto-paginating async iterator over matching profiles. */
     list: (req: Parameters<RpcClients['profiles']['list']>[0] = {}) => this.listProfiles(req),
   }
 
   readonly activity = {
     feed: (req: Parameters<RpcClients['activity']['getActivityFeed']>[0]) =>
-      this.read(() => this.rpc.activity.getActivityFeed(req)),
+      this.read(PKG_ACTIVITY, () => this.rpc.activity.getActivityFeed(req)),
     eventExplorer: (req: Parameters<RpcClients['activity']['getEventExplorer']>[0]) =>
-      this.read(() => this.rpc.activity.getEventExplorer(req)),
+      this.read(PKG_ACTIVITY, () => this.rpc.activity.getEventExplorer(req)),
     heatmap: (req: Parameters<RpcClients['activity']['getActivityHeatmap']>[0]) =>
-      this.read(() => this.rpc.activity.getActivityHeatmap(req)),
+      this.read(PKG_ACTIVITY, () => this.rpc.activity.getActivityHeatmap(req)),
     profileSessions: (req: Parameters<RpcClients['activity']['getProfileSessions']>[0]) =>
-      this.read(() => this.rpc.activity.getProfileSessions(req)),
+      this.read(PKG_ACTIVITY, () => this.rpc.activity.getProfileSessions(req)),
     profileStats: (req: Parameters<RpcClients['activity']['getProfileStats']>[0]) =>
-      this.read(() => this.rpc.activity.getProfileStats(req)),
-    filterSchema: () => this.read(() => this.rpc.activity.getFilterSchema({})),
+      this.read(PKG_ACTIVITY, () => this.rpc.activity.getProfileStats(req)),
+    filterSchema: () => this.read(PKG_ACTIVITY, () => this.rpc.activity.getFilterSchema({})),
     propertyValues: (req: Parameters<RpcClients['activity']['getPropertyValues']>[0]) =>
-      this.read(() => this.rpc.activity.getPropertyValues(req)),
+      this.read(PKG_ACTIVITY, () => this.rpc.activity.getPropertyValues(req)),
   }
 
   readonly insights = {
-    query: (req: Parameters<RpcClients['insights']['query']>[0]) => this.read(() => this.rpc.insights.query(req)),
+    query: (req: Parameters<RpcClients['insights']['query']>[0]) =>
+      this.read(PKG_INSIGHTS, () => this.rpc.insights.query(req)),
     segmentUsers: (req: Parameters<RpcClients['insights']['segmentUsers']>[0]) =>
-      this.read(() => this.rpc.insights.segmentUsers(req)),
-    filterSchema: () => this.read(() => this.rpc.insights.getFilterSchema({})),
+      this.read(PKG_INSIGHTS, () => this.rpc.insights.segmentUsers(req)),
+    filterSchema: () => this.read(PKG_INSIGHTS, () => this.rpc.insights.getFilterSchema({})),
     propertyValues: (req: Parameters<RpcClients['insights']['getPropertyValues']>[0]) =>
-      this.read(() => this.rpc.insights.getPropertyValues(req)),
+      this.read(PKG_INSIGHTS, () => this.rpc.insights.getPropertyValues(req)),
   }
 
   private async *listProfiles(req: Parameters<RpcClients['profiles']['list']>[0]) {
@@ -245,6 +280,7 @@ export class Pug {
     // unary reads (which go through `read()`); a mid-pagination failure must not escape as a
     // raw ConnectError the caller's `instanceof PugError` handler would miss.
     try {
+      await this.gate.check(PKG_PROFILES)
       for await (const page of this.rpc.profiles.list(req)) {
         yield* page.profiles
       }
@@ -253,9 +289,14 @@ export class Pug {
     }
   }
 
-  /** Reads are NOT auto-retried; the caller owns timeout/retry. Errors normalize to PugError. */
-  private async read<T>(fn: () => Promise<T>): Promise<T> {
+  /**
+   * Reads are NOT auto-retried; the caller owns timeout/retry. Errors normalize to PugError. A read
+   * of a package the server doesn't serve at the needed version fails at once with an
+   * IncompatibleError, without calling it.
+   */
+  private async read<T>(pkg: string, fn: () => Promise<T>): Promise<T> {
     try {
+      await this.gate.check(pkg)
       return await fn()
     } catch (err) {
       throw toPugError(err)

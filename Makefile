@@ -14,13 +14,14 @@
 # never touch BSR (proto/ + src/gen are committed). To bump: run `make proto-latest` for the
 # newest commit, set PROTO_COMMIT below, then `make sync-protos && make protos` and review the diff.
 PROTO_MODULE  := buf.build/pugsh/pug
-PROTO_COMMIT  := e5157e4cd5d14f2cab17959bbf29c899
+PROTO_COMMIT  := 469145e8b75c4c4eab9c3632a609848c
 
 # The --path allowlist for `buf export`; buf pulls in transitive imports (buf/validate, google WKTs)
 # automatically. Node is a server SDK, so unlike the web client it also vendors the shared/**
 # services it consumes. Add a --path when the SDK starts consuming a new package.
 PROTO_PATHS := --path sdk --path common/events/v1 --path common/v1/property_value.proto \
-  --path shared/activity/v1 --path shared/insights/v1 --path shared/profiles/v1
+  --path public/protocol/v1 --path shared/activity/v1 --path shared/insights/v1 \
+  --path shared/profiles/v1
 
 # Re-vendor proto/ from the pinned BSR commit. `buf export` is a read-only download.
 sync-protos:
@@ -41,9 +42,13 @@ check-proto-pin:
 
 # Regenerate committed protobuf-es TypeScript from the vendored proto/ mirror, then refresh the
 # typed track() surface derived from it. protoc-gen-es is a devDependency, from node_modules/.bin.
+# table.proto, pug's version table, is left out of src/gen: nothing reads it at run time, so
+# generating it would ship the table in dist for nothing. gen-protocol reads it at build time
+# instead, copying each minor the client needs into protocol.json and src/protocol.generated.ts.
 protos:
 	@command -v buf >/dev/null || { echo "buf CLI required: https://buf.build/docs/installation"; exit 1; }
-	PATH="$(CURDIR)/node_modules/.bin:$$PATH" buf generate
+	PATH="$(CURDIR)/node_modules/.bin:$$PATH" buf generate --exclude-path proto/public/protocol/v1/table.proto
+	node scripts/gen-protocol.mjs
 	$(MAKE) typed-events
 
 # Rebuild the well-known-event registry (src/well-known-events.generated.ts) from the generated
@@ -54,14 +59,15 @@ typed-events:
 	node scripts/gen-well-known-events.mjs
 	rm -rf .codegen-tmp
 
-# CI gate: the whole committed generated tree must match a fresh generate: both the protobuf-es
-# output (src/gen, rewritten by `protos`) and the derived typed-event registry. In `ci`, `protos`
+# CI gate: the whole committed generated tree must match a fresh generate: the protobuf-es output
+# (src/gen, rewritten by `protos`), the derived typed-event registry, and the protocol minors
+# (protocol.json and src/protocol.generated.ts, rewritten by gen-protocol). In `ci`, `protos`
 # runs first (ordering guaranteed by .NOTPARALLEL), so this diff catches drift in either one; a
 # change under sdk/**, shared/**, or a non-event common/** schema no longer slips through unseen.
 # `git diff` skips untracked files, so a newly generated file nobody committed is listed separately;
 # tsc would otherwise compile it into dist/ unnoticed.
 check-codegen: typed-events
-	@git diff --exit-code -- src/gen src/well-known-events.generated.ts \
+	@git diff --exit-code -- src/gen src/well-known-events.generated.ts protocol.json src/protocol.generated.ts \
 	  && test -z "$$(git ls-files --others --exclude-standard -- src/gen)" \
 	  || { git ls-files --others --exclude-standard -- src/gen; echo "codegen drift: run 'make protos' and commit"; exit 1; }
 
