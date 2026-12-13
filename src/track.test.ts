@@ -1,11 +1,42 @@
+import { readFileSync } from 'node:fs'
 import { create } from '@bufbuild/protobuf'
 import { DurationSchema, durationFromMs } from '@bufbuild/protobuf/wkt'
 import { uuidv7 } from 'uuidv7'
 import { describe, expect, it, vi } from 'vitest'
 import { type EventLocation, toEvent } from './track.js'
+import { SDK_VERSION } from './version.js'
 import { wellKnownSchemas } from './well-known-events.js'
 
 const SESSION = uuidv7()
+
+describe('SDK auto-properties', () => {
+  it.each(['my.custom', 'signup'])('names the SDK and its release on a %s event', kind => {
+    const ap = toEvent(kind, SESSION, 'user_1')?.autoProperties
+    expect(ap?.$lib?.value).toEqual({ case: 'stringValue', value: 'sdk-node' })
+    expect(ap?.$sdkVersion?.value).toEqual({ case: 'stringValue', value: SDK_VERSION })
+    expect(ap?.$platform?.value).toEqual({ case: 'stringValue', value: 'server' })
+  })
+
+  it('never sends a $lib or $sdkVersion the app sets', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const appProps = { $lib: 'app', $sdkVersion: '9.9.9' }
+    expect(toEvent('my.custom', SESSION, 'user_1', appProps)).toBeNull()
+    expect(toEvent('signup', SESSION, 'user_1', appProps)).toBeNull()
+    const ap = toEvent('my.custom', SESSION, 'user_1', undefined, {
+      location: { ...appProps, lib: 'app', sdkVersion: '9.9.9' } as EventLocation,
+    })?.autoProperties
+    expect(ap?.$lib?.value.value).toBe('sdk-node')
+    expect(ap?.$sdkVersion?.value.value).toBe(SDK_VERSION)
+    warn.mockRestore()
+    error.mockRestore()
+  })
+
+  it('reports the version package.json publishes', () => {
+    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    expect(SDK_VERSION).toBe(version)
+  })
+})
 
 describe('toEvent (custom events)', () => {
   it('maps property types into the customProperties oneof', () => {
@@ -25,13 +56,6 @@ describe('toEvent (custom events)', () => {
     expect(cp?.when.value.case).toBe('timestampValue')
     expect(e?.kind).toBe('my.custom')
     expect(e?.distinctId).toBe('user_1')
-  })
-
-  it('sets the SDK auto-properties', () => {
-    const e = toEvent('my.custom', SESSION, 'user_1')
-    expect(e?.autoProperties.$lib.value.case).toBe('stringValue')
-    expect(e?.autoProperties.$sdkVersion.value.case).toBe('stringValue')
-    expect(e?.autoProperties.$platform.value.value).toBe('server')
   })
 
   it('returns null when the event fails validation (non-UUID sessionId)', () => {
