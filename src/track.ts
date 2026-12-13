@@ -540,10 +540,10 @@ export const toEvent = (
     event = create(EventSchema, {
       eventId: uuidv7(),
       autoProperties: {
-        $lib: makeStringValue('pug-node'),
+        ...locationProps(opts?.location, kind),
+        $lib: makeStringValue('sdk-node'),
         $sdkVersion: makeStringValue(SDK_VERSION),
         $platform: makeStringValue('server'),
-        ...locationProps(opts?.location, kind),
       },
       customProperties,
       kind,
