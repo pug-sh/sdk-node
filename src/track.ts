@@ -19,6 +19,7 @@ import { uuidv7 } from 'uuidv7'
 import { type PropertyValue, PropertyValueSchema } from './gen/common/v1/property_value_pb.js'
 import { type Event, EventSchema, IncomingEventSchema } from './gen/sdk/events/v1/events_pb.js'
 import { log } from './logger.js'
+import { SDK_NAME } from './protocol.js'
 import { isPlainObject } from './utils.js'
 import { SDK_VERSION } from './version.js'
 import {
@@ -541,7 +542,7 @@ export const toEvent = (
       eventId: uuidv7(),
       autoProperties: {
         ...locationProps(opts?.location, kind),
-        $lib: makeStringValue('sdk-node'),
+        $lib: makeStringValue(SDK_NAME),
         $sdkVersion: makeStringValue(SDK_VERSION),
         $platform: makeStringValue('server'),
       },
