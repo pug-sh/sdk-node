@@ -153,6 +153,20 @@ describe('Pug', () => {
     expect((caught as PugError).code).toBe(Code.PermissionDenied)
   })
 
+  it('profiles.list() reads every page even if an untyped caller passes pageSize or pageToken', async () => {
+    const pug = newClient()
+    const list = vi.fn(async function* () {
+      yield { profiles: [{ id: 'p1' }] }
+      yield { profiles: [{ id: 'p2' }] }
+    })
+    ;(pug as unknown as { rpc: unknown }).rpc = { profiles: { list } }
+    const ids: string[] = []
+    // @ts-expect-error testing runtime guard
+    for await (const p of pug.profiles.list({ includeBots: true, pageSize: 1, pageToken: 't' })) ids.push(p.id)
+    expect(ids).toEqual(['p1', 'p2'])
+    expect(list).toHaveBeenCalledWith({ includeBots: true })
+  })
+
   it('track() carries options through to the event', () => {
     const pug = newClient()
     const sent: { autoProperties: Record<string, { value: { value: unknown } }>; occurTime: unknown }[] = []
