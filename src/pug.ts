@@ -212,7 +212,10 @@ export class Pug {
       this.read(() => this.rpc.profiles.getByExternalId({ externalId, ...opts }).then(r => r.profile)),
     delete: (id: string) => this.read(() => this.rpc.profiles.delete({ id })),
     /** Auto-paginating async iterator over matching profiles. */
-    list: (req: Parameters<RpcClients['profiles']['list']>[0] = {}) => this.listProfiles(req),
+    list: (req: Omit<Parameters<RpcClients['profiles']['list']>[0], '$typeName' | 'pageSize' | 'pageToken'> = {}) =>
+      // Omit only rejects these in object literals. A page size would end the stream after
+      // one page, and a token would skip everyone before it.
+      this.listProfiles({ ...req, pageSize: undefined, pageToken: undefined }),
   }
 
   readonly activity = {
