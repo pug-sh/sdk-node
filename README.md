@@ -7,7 +7,7 @@
 Open-source product analytics SDK for Node.js, from [Pug](https://pug.sh): server-side event
 tracking, profile identify, and reads of profiles, activity, and insights.
 
-It is instance-based and authenticates with a **private** project API key (`prv_…`). Ingestion
+It is instance-based and authenticates with a **private** project API key (`prv_...`). Ingestion
 never throws, so a tracking call can't take down your request path.
 
 ## Install
@@ -29,7 +29,7 @@ const pug = new Pug({
 })
 
 // Track an event. `distinctId` (who the event is for) comes first; a server has no ambient user.
-pug.track('user_42', 'order.completed', { amount: 49.0, currency: 'USD' })
+pug.track('user_42', 'tour_booked', { amount: 49.0, currency: 'USD' })
 
 // Well-known events get typed properties (autocomplete + validation).
 pug.track('user_42', 'feature_used', { featureId: 'export' })
@@ -76,14 +76,14 @@ await pug.close()
 
 | Option     | Type                   | Default         | Description                                                                             |
 | ---------- | ---------------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `apiKey`   | `string`               | -               | **Required.** Private project key (`prv_…`).                                            |
+| `apiKey`   | `string`               | -               | **Required.** Private project key (`prv_...`).                                          |
 | `endpoint` | `string`               | hosted endpoint | Pug server origin.                                                                      |
 | `batch`    | `Partial<BatchConfig>` | see below       | Batching overrides; the event and identify queues each get these settings.              |
 | `onError`  | `(err, lost) => void`  | no-op           | Dead-letter / diagnostics hook for queued events and identifies that weren't delivered. |
 
 ```ts
 new Pug({
-  apiKey, // required, prv_…
+  apiKey, // required, prv_...
   endpoint, // default: hosted endpoint
   batch: { maxSize: 100, maxWaitMs: 5000, maxQueueSize: 10_000 },
   onError: (err, { events, identifies }) => {
@@ -102,7 +102,7 @@ new Pug({
 
 `track` options: `timestamp` (epoch ms override), `sessionId` (per-call session override),
 `location` (the visitor's location, see below).
-`identify` options: `anonymousId` (must start with `anon-`; triggers anon→identified merge),
+`identify` options: `anonymousId` (must start with `anon-`; merges that person into this one),
 `deviceId`. A trait holding `NaN` or `Infinity` is skipped with a warning, as `track()` skips such
 a property; the server would store it as a string. An event or identify over 900 KiB is dropped at
 the call, to stay clear of the server's 1 MiB message limit. `distinctId` and `externalId` must not
