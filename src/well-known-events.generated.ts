@@ -5,6 +5,10 @@
 
 /* eslint-disable */
 import {
+  AdImpressionPropertiesSchema,
+  AdSpendPropertiesSchema,
+} from './gen/common/events/v1/ad_events_pb.js'
+import {
   ApiKeyCreatedPropertiesSchema,
   ApiKeyRevokedPropertiesSchema,
 } from './gen/common/events/v1/api_events_pb.js'
@@ -154,6 +158,8 @@ import {
 } from './gen/common/events/v1/workspace_events_pb.js'
 
 export const wellKnownSchemas = Object.freeze({
+  ad_impression: AdImpressionPropertiesSchema,
+  ad_spend: AdSpendPropertiesSchema,
   add_to_cart: AddToCartPropertiesSchema,
   api_key_created: ApiKeyCreatedPropertiesSchema,
   api_key_revoked: ApiKeyRevokedPropertiesSchema,
