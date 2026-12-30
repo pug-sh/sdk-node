@@ -14,7 +14,7 @@
 # never touch BSR (proto/ + src/gen are committed). To bump: run `make proto-latest` for the
 # newest commit, set PROTO_COMMIT below, then `make sync-protos && make protos` and review the diff.
 PROTO_MODULE  := buf.build/pugsh/pug
-PROTO_COMMIT  := 5ec05eb05c7d452384aaea250eff8698
+PROTO_COMMIT  := bd91db17a98f40a5a12e68e01ed0ae36
 
 # The --path allowlist for `buf export`; buf pulls in transitive imports (buf/validate, google WKTs)
 # automatically. Node is a server SDK, so unlike the web client it also vendors the shared/**
