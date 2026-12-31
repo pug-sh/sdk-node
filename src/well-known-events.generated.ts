@@ -120,6 +120,13 @@ import {
   InviteSentPropertiesSchema,
 } from './gen/common/events/v1/invitation_events_pb.js'
 import {
+  McpPromptUsedPropertiesSchema,
+  McpResourceReadPropertiesSchema,
+  McpToolCalledPropertiesSchema,
+  McpToolsListedPropertiesSchema,
+  McpUserInputRequestedPropertiesSchema,
+} from './gen/common/events/v1/mcp_events_pb.js'
+import {
   AudioCompletedPropertiesSchema,
   AudioPausePropertiesSchema,
   AudioPlayPropertiesSchema,
@@ -221,6 +228,11 @@ export const wellKnownSchemas = Object.freeze({
   invite_sent: InviteSentPropertiesSchema,
   invoice_failed: InvoiceFailedPropertiesSchema,
   invoice_paid: InvoicePaidPropertiesSchema,
+  mcp_prompt_used: McpPromptUsedPropertiesSchema,
+  mcp_resource_read: McpResourceReadPropertiesSchema,
+  mcp_tool_called: McpToolCalledPropertiesSchema,
+  mcp_tools_listed: McpToolsListedPropertiesSchema,
+  mcp_user_input_requested: McpUserInputRequestedPropertiesSchema,
   mfa_disabled: MfaDisabledPropertiesSchema,
   mfa_enabled: MfaEnabledPropertiesSchema,
   notification_clicked: NotificationClickedPropertiesSchema,
