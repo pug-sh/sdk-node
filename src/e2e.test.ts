@@ -84,6 +84,31 @@ it('sends a well-known Duration field and a custom Duration property as duration
   ])
 })
 
+it('sends the passive mark as a boolean auto-property, and no other name starting with $', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const events: Event[] = []
+  const pug = await startServer(router => {
+    router.service(EventsService, {
+      batchCreate: req => {
+        events.push(...req.events)
+        return { accepted: req.events.length }
+      },
+    })
+  })
+
+  pug.track('user_1', 'sync_done', { $passive: true, items: 3 })
+  pug.track('user_1', 'purchase', { amount: 5, $passive: false })
+  pug.track('user_1', 'my.custom', { $passive: 'yes', $plan: 'pro', plan: 'pro' })
+  await pug.close()
+
+  expect(events.map(e => [e.kind, e.autoProperties.$passive?.value, Object.keys(e.customProperties)])).toEqual([
+    ['sync_done', { case: 'boolValue', value: true }, ['items']],
+    ['purchase', { case: 'boolValue', value: false }, ['amount']],
+    ['my.custom', undefined, ['plan']],
+  ])
+  expect(warn).toHaveBeenCalledTimes(2)
+})
+
 it('sends one Identify call per item to a server without BatchIdentify', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   const identified: IdentifyRequest[] = []

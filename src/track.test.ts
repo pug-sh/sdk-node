@@ -19,17 +19,17 @@ describe('SDK auto-properties', () => {
 
   it('never sends a $lib or $sdkVersion the app sets', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const appProps = { $lib: 'app', $sdkVersion: '9.9.9' }
-    expect(toEvent('my.custom', SESSION, 'user_1', appProps)).toBeNull()
-    expect(toEvent('signup', SESSION, 'user_1', appProps)).toBeNull()
-    const ap = toEvent('my.custom', SESSION, 'user_1', undefined, {
-      location: { ...appProps, lib: 'app', sdkVersion: '9.9.9' } as EventLocation,
-    })?.autoProperties
-    expect(ap?.$lib?.value.value).toBe('sdk-node')
-    expect(ap?.$sdkVersion?.value.value).toBe(SDK_VERSION)
+    const location = { ...appProps, lib: 'app', sdkVersion: '9.9.9' } as EventLocation
+    for (const e of [
+      toEvent('my.custom', SESSION, 'user_1', appProps),
+      toEvent('signup', SESSION, 'user_1', appProps),
+      toEvent('my.custom', SESSION, 'user_1', undefined, { location }),
+    ]) {
+      expect(e?.autoProperties.$lib?.value.value).toBe('sdk-node')
+      expect(e?.autoProperties.$sdkVersion?.value.value).toBe(SDK_VERSION)
+    }
     warn.mockRestore()
-    error.mockRestore()
   })
 
   it('reports the version package.json publishes', () => {
@@ -279,6 +279,65 @@ it('treats a prototype-named kind as a custom event', () => {
   expect(e?.customProperties.a.value.value).toBe(1n)
 })
 
+// What every event carries among its auto-properties.
+const BASE_KEYS = ['$lib', '$platform', '$sdkVersion']
+
+// Names starting with $ are auto-properties: an event with one among its custom properties fails validation.
+describe('toEvent names starting with $', () => {
+  const KINDS = ['my.custom', 'signup']
+  const keys = (map: object | undefined) => Object.keys(map ?? {}).sort()
+
+  it.each(KINDS)('sends the passive mark of a %s event as a boolean auto-property', kind => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const passive of [true, false]) {
+      const e = toEvent(kind, SESSION, 'user_1', { $passive: passive, plan: 'pro' })
+      expect(e?.autoProperties.$passive?.value).toEqual({ case: 'boolValue', value: passive })
+      expect(keys(e?.customProperties)).toEqual(['plan'])
+    }
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it.each([
+    ['my.custom', 'true', 'string'],
+    ['my.custom', 1, 'number'],
+    ['signup', { passive: true }, 'object'],
+    ['signup', () => true, 'function'],
+  ])('drops the passive mark of a %s event when it is %o, and keeps the event', (kind, mark, type) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const e = toEvent(kind, SESSION, 'user_1', { $passive: mark, plan: 'pro' })
+    expect(keys(e?.autoProperties)).toEqual(BASE_KEYS)
+    expect(keys(e?.customProperties)).toEqual(['plan'])
+    expect(warn.mock.calls).toEqual([
+      [`[Pug SDK] Property "$passive" on event "${kind}" was dropped: expected true or false, got ${type}`],
+    ])
+    warn.mockRestore()
+  })
+
+  it.each(KINDS)('drops any other such name of a %s event, and keeps the event', kind => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const e = toEvent(kind, SESSION, 'user_1', { $plan: 'pro', $Passive: true, plan: 'pro' })
+    expect(keys(e?.autoProperties)).toEqual(BASE_KEYS)
+    expect(keys(e?.customProperties)).toEqual(['plan'])
+    expect(warn.mock.calls).toEqual([
+      [`[Pug SDK] Property "$plan" on event "${kind}" was dropped: keys starting with '$' are reserved`],
+      [`[Pug SDK] Property "$Passive" on event "${kind}" was dropped: keys starting with '$' are reserved`],
+    ])
+    warn.mockRestore()
+  })
+
+  it.each(KINDS)('says nothing of such a name on a %s event when it holds null or undefined', kind => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    for (const nothing of [null, undefined]) {
+      const e = toEvent(kind, SESSION, 'user_1', { $passive: nothing, $plan: nothing, plan: 'pro' })
+      expect(keys(e?.autoProperties)).toEqual(BASE_KEYS)
+      expect(keys(e?.customProperties)).toEqual(['plan'])
+    }
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})
+
 describe('toEvent occurTime', () => {
   it('honors an explicit epoch-millisecond timestamp', () => {
     const e = toEvent('my.custom', SESSION, 'user_1', {}, { timestamp: 1_700_000_000_000 })
@@ -306,7 +365,6 @@ describe('toEvent occurTime', () => {
 describe('toEvent location', () => {
   const location = (loc: unknown) =>
     toEvent('my.custom', SESSION, 'user_1', undefined, { location: loc as EventLocation })
-  const BASE_KEYS = ['$lib', '$platform', '$sdkVersion']
 
   it('renders every location field as a geo auto-property', () => {
     const ap = location({

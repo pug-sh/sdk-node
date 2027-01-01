@@ -368,6 +368,31 @@ const buildKnownPropertyMap = <Desc extends DescMessage>(
   return out
 }
 
+/**
+ * Takes the names starting with `$` out of an app's props. They are auto-properties, and an event with one among its
+ * custom properties fails validation. An app may set `$passive`, for an event that comes while the person isn't there;
+ * any other is dropped.
+ */
+const splitReservedProps = (
+  props: Record<string, unknown>,
+  kind: string,
+): { own: Record<string, unknown>; auto: Record<string, PropertyValue> } => {
+  const own: Record<string, unknown> = {}
+  const auto: Record<string, PropertyValue> = {}
+  for (const [k, v] of Object.entries(props)) {
+    if (!k.startsWith('$')) {
+      own[k] = v
+    } else if (k === '$passive' && typeof v === 'boolean') {
+      auto[k] = create(PropertyValueSchema, { value: { case: 'boolValue', value: v } })
+    } else if (v !== null && v !== undefined) {
+      const reason =
+        k === '$passive' ? `expected true or false, got ${typeof v}` : "keys starting with '$' are reserved"
+      log.warn(`Property "${k}" on event "${kind}" was dropped: ${reason}`)
+    }
+  }
+  return { own, auto }
+}
+
 const mapPropsViaHeuristic = (
   source: Record<string, unknown>,
   customProperties: Record<string, PropertyValue>,
@@ -522,18 +547,19 @@ export const toEvent = (
   props?: Record<string, unknown>,
   opts?: TrackOptions,
 ): Event | null => {
+  const { own, auto } = splitReservedProps(props ?? {}, kind)
   let customProperties: Record<string, PropertyValue> = {}
 
   if (isWellKnownEvent(kind)) {
     const schema = wellKnownSchemas[kind]
-    const validated = validateWellKnownProps(schema, kind, props ?? {})
+    const validated = validateWellKnownProps(schema, kind, own)
     if (!validated.ok) {
       return null
     }
     customProperties = buildKnownPropertyMap(schema, validated.msg)
     mapPropsViaHeuristic(validated.extras, customProperties, kind)
-  } else if (props) {
-    mapPropsViaHeuristic(props, customProperties, kind)
+  } else {
+    mapPropsViaHeuristic(own, customProperties, kind)
   }
 
   let event: Event
@@ -542,6 +568,7 @@ export const toEvent = (
       eventId: uuidv7(),
       autoProperties: {
         ...locationProps(opts?.location, kind),
+        ...auto,
         $lib: makeStringValue(SDK_NAME),
         $sdkVersion: makeStringValue(SDK_VERSION),
         $platform: makeStringValue('server'),

@@ -42,6 +42,15 @@ type WellKnownSchemas = typeof wellKnownSchemas
 export type WellKnownEventName = keyof WellKnownSchemas
 export type WellKnownEventPropsMap = { [K in WellKnownEventName]: MessageInitShape<WellKnownSchemas[K]> }
 
+type PassiveMark = {
+  /**
+   * `true` for an event that comes while the person isn't there, such as a nightly sync that
+   * finishes: it counts neither as a visit nor for when they were last seen. Pug knows which
+   * well-known events are like this, such as `payment_failed`; `false` makes one of them count.
+   */
+  readonly $passive?: boolean
+}
+
 /**
  * Overloaded track signature. The first overload narrows `props` for well-known events;
  * the second accepts any string kind with loose props. `distinctId` (who the event is
@@ -52,8 +61,8 @@ export type TrackFn = {
   <K extends WellKnownEventName>(
     distinctId: string,
     event: K,
-    props?: WellKnownEventPropsMap[K] & Record<string, JsonValue>,
+    props?: WellKnownEventPropsMap[K] & Record<string, JsonValue> & PassiveMark,
     options?: TrackOptions,
   ): void
-  (distinctId: string, event: string, props?: Record<string, JsonValue>, options?: TrackOptions): void
+  (distinctId: string, event: string, props?: Record<string, JsonValue> & PassiveMark, options?: TrackOptions): void
 }
