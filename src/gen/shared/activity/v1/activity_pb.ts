@@ -21,7 +21,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file shared/activity/v1/activity.proto.
  */
 export const file_shared_activity_v1_activity: GenFile = /*@__PURE__*/
-  fileDesc("CiFzaGFyZWQvYWN0aXZpdHkvdjEvYWN0aXZpdHkucHJvdG8SEnNoYXJlZC5hY3Rpdml0eS52MSKXBAoWR2V0QWN0aXZpdHlGZWVkUmVxdWVzdBIbCgtkaXN0aW5jdF9pZBgBIAEoCUIGukgDyAEBEhIKCnNlc3Npb25faWQYAiABKAkSKAoKdGltZV9yYW5nZRgDIAEoCzIULmNvbW1vbi52MS5UaW1lUmFuZ2USPQoQcHJvcGVydHlfZmlsdGVycxgEIAMoCzIZLmNvbW1vbi52MS5Qcm9wZXJ0eUZpbHRlckIIukgFkgECEBQSHQoJcGFnZV9zaXplGAUgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBiABKAkSMAoGZXZlbnRzGAcgAygLMhYuY29tbW9uLnYxLkV2ZW50RmlsdGVyQgi6SAWSAQIQMhIUCgxpbmNsdWRlX2JvdHMYCCABKAg65QG6SOEBGt4BCidhY3Rpdml0eV9mZWVkLmV2ZW50c19ub25fZW1wdHlfaW5fbXVsdGkSRWVhY2ggZXZlbnQgZmlsdGVyIG11c3Qgc3BlY2lmeSBhIGtpbmQgb3IgYXQgbGVhc3Qgb25lIHByb3BlcnR5IGZpbHRlchpsdGhpcy5ldmVudHMuc2l6ZSgpID4gNTB8fCB0aGlzLmV2ZW50cy5zaXplKCkgPD0gMXx8IHRoaXMuZXZlbnRzLmFsbChlLCBlLmtpbmQgIT0gJycgfHwgZS5maWx0ZXJzLnNpemUoKSA+IDApWAIi8AEKDUFjdGl2aXR5RXZlbnQSEAoIZXZlbnRfaWQYASABKAkSDAoEa2luZBgCIAEoCRITCgtkaXN0aW5jdF9pZBgDIAEoCRIuCgpvY2N1cl90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgpzZXNzaW9uX2lkGAUgASgJEjAKD2F1dG9fcHJvcGVydGllcxgGIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSMgoRY3VzdG9tX3Byb3BlcnRpZXMYByABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0WAIiZwoXR2V0QWN0aXZpdHlGZWVkUmVzcG9uc2USMQoGZXZlbnRzGAEgAygLMiEuc2hhcmVkLmFjdGl2aXR5LnYxLkFjdGl2aXR5RXZlbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJWAIivQMKGUV2ZW50RXhwbG9yZXJTb3J0UHJvcGVydHkS5QIKCHByb3BlcnR5GAEgASgJQtICukjOAsgBAXLIAjIUXlwkP1thLXpBLVowLTlfLi1dKyRSCiRib3Rfc2NvcmVSDSR2ZXJpZmllZF9ib3RSByRtb2JpbGVSCCRjb3VudHJ5UgckcmVnaW9uUgUkY2l0eVIIJGJyb3dzZXJSDyRicm93c2VyVmVyc2lvblIDJG9zUgokb3NWZXJzaW9uUgckZGV2aWNlUgkkcGxhdGZvcm1SBCR1cmxSCiR1dG1Tb3VyY2VSCiR1dG1NZWRpdW1SDCR1dG1DYW1wYWlnblIJJHBhdGhuYW1lUgkkaG9zdG5hbWVSCSRyZWZlcnJlclIPJHJlZmVycmVyRG9tYWluUggkY2hhbm5lbFIHJGxvY2FsZVILJHNjcmVlblNpemVSCCR1dG1UZXJtUgskdXRtQ29udGVudFIKJHBhZ2VUaXRsZVIEJGJvdFILJGJvdF9yZWFzb24SNgoGc291cmNlGAIgASgOMhkuY29tbW9uLnYxLlByb3BlcnR5U291cmNlQgu6SAjIAQGCAQIYAVgCIscPChdHZXRFdmVudEV4cGxvcmVyUmVxdWVzdBITCgtkaXN0aW5jdF9pZBgBIAEoCRISCgpzZXNzaW9uX2lkGAIgASgJEigKCnRpbWVfcmFuZ2UYAyABKAsyFC5jb21tb24udjEuVGltZVJhbmdlEj0KEHByb3BlcnR5X2ZpbHRlcnMYBCADKAsyGS5jb21tb24udjEuUHJvcGVydHlGaWx0ZXJCCLpIBZIBAhAUEh0KCXBhZ2Vfc2l6ZRgFIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAYgASgJEjAKBmV2ZW50cxgHIAMoCzIWLmNvbW1vbi52MS5FdmVudEZpbHRlckIIukgFkgECEDISFAoMaW5jbHVkZV9ib3RzGAggASgIEj0KBHNvcnQYCSABKA4yJS5zaGFyZWQuYWN0aXZpdHkudjEuRXZlbnRFeHBsb3JlclNvcnRCCLpIBYIBAhABElAKDnNvcnRfZGlyZWN0aW9uGAogASgOMi4uc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0RGlyZWN0aW9uQgi6SAWCAQIQARJECg1zb3J0X3Byb3BlcnR5GAsgASgLMi0uc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0UHJvcGVydHk6xQu6SMELGt8BCihldmVudF9leHBsb3Jlci5ldmVudHNfbm9uX2VtcHR5X2luX211bHRpEkVlYWNoIGV2ZW50IGZpbHRlciBtdXN0IHNwZWNpZnkgYSBraW5kIG9yIGF0IGxlYXN0IG9uZSBwcm9wZXJ0eSBmaWx0ZXIabHRoaXMuZXZlbnRzLnNpemUoKSA+IDUwfHwgdGhpcy5ldmVudHMuc2l6ZSgpIDw9IDF8fCB0aGlzLmV2ZW50cy5hbGwoZSwgZS5raW5kICE9ICcnIHx8IGUuZmlsdGVycy5zaXplKCkgPiAwKRrhAQocZXZlbnRfZXhwbG9yZXIuc29ydF9wcm9wZXJ0eRJUc29ydF9wcm9wZXJ0eSBpcyByZXF1aXJlZCB3aXRoIEVWRU5UX0VYUExPUkVSX1NPUlRfUFJPUEVSVFkgYW5kIGFsbG93ZWQgb25seSB3aXRoIGl0GmtoYXModGhpcy5zb3J0X3Byb3BlcnR5KSA9PSAodGhpcy5zb3J0ID09IHNoYXJlZC5hY3Rpdml0eS52MS5FdmVudEV4cGxvcmVyU29ydC5FVkVOVF9FWFBMT1JFUl9TT1JUX1BST1BFUlRZKRqsAgojZXZlbnRfZXhwbG9yZXIucGFnZV90b2tlbl90aW1lX3NvcnQSTG9ubHkgdGhlIHRpbWUgc29ydCBwYWdlczogc2VuZCBwYWdlX3Rva2VuIG9ubHkgd2l0aCBFVkVOVF9FWFBMT1JFUl9TT1JUX1RJTUUatgF0aGlzLnBhZ2VfdG9rZW4gPT0gJyd8fCB0aGlzLnNvcnQgPT0gc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0LkVWRU5UX0VYUExPUkVSX1NPUlRfVU5TUEVDSUZJRUR8fCB0aGlzLnNvcnQgPT0gc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0LkVWRU5UX0VYUExPUkVSX1NPUlRfVElNRRqpAgodZXZlbnRfZXhwbG9yZXIuc29ydF9wYWdlX3NpemUST2Egc29ydCBvdGhlciB0aGFuIHRpbWUgcmV0dXJucyBhdCBtb3N0IDIwMCBldmVudHM6IHNldCBwYWdlX3NpemUgdG8gMjAwIG9yIGxlc3MatgF0aGlzLnNvcnQgPT0gc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0LkVWRU5UX0VYUExPUkVSX1NPUlRfVU5TUEVDSUZJRUR8fCB0aGlzLnNvcnQgPT0gc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0LkVWRU5UX0VYUExPUkVSX1NPUlRfVElNRXx8IHRoaXMucGFnZV9zaXplIDw9IDIwMBqdAwoiZXZlbnRfZXhwbG9yZXIuc29ydF9wcm9wZXJ0eV9yYW5nZRKCAXNvcnRpbmcgYnkgJHVybCwgJHBhdGhuYW1lLCAkcmVmZXJyZXIsICRwYWdlVGl0bGUsICRicm93c2VyVmVyc2lvbiwgJGNpdHkgb3IgJG9zVmVyc2lvbiByZXF1aXJlcyBhIHRpbWUgcmFuZ2Ugb2YgYXQgbW9zdCAzNjEgaG91cnMa8QEhaGFzKHRoaXMuc29ydF9wcm9wZXJ0eSl8fCAhKHRoaXMuc29ydF9wcm9wZXJ0eS5wcm9wZXJ0eSBpbiBbJyR1cmwnLCAnJHBhdGhuYW1lJywgJyRyZWZlcnJlcicsICckcGFnZVRpdGxlJywgJyRicm93c2VyVmVyc2lvbicsICckY2l0eScsICckb3NWZXJzaW9uJ10pfHwgKGhhcyh0aGlzLnRpbWVfcmFuZ2UpICYmIHRoaXMudGltZV9yYW5nZS50byA8PSB0aGlzLnRpbWVfcmFuZ2UuZnJvbSArIGR1cmF0aW9uKCczNjFoJykpWAIiaAoYR2V0RXZlbnRFeHBsb3JlclJlc3BvbnNlEjEKBmV2ZW50cxgBIAMoCzIhLnNoYXJlZC5hY3Rpdml0eS52MS5BY3Rpdml0eUV2ZW50EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCVgCIrMDChhHZXRQcm9wZXJ0eVZhbHVlc1JlcXVlc3QSSQoMcHJvcGVydHlfa2V5GAEgASgJQjO6SDDIAQFyKxiACDImXlwkP1thLXpBLVowLTlfLV0rKFwuW2EtekEtWjAtOV8tXSspKiQSOAoGc291cmNlGAIgASgOMhkuY29tbW9uLnYxLlByb3BlcnR5U291cmNlQg26SArIAQGCAQQQASAAEi8KCmV2ZW50X2tpbmQYAyABKAlCG7pIGHIWGP8BMhFeW2EtekEtWjAtOV8uLV0qJDreAbpI2gEa1wEKMmdldF9wcm9wZXJ0eV92YWx1ZXNfcmVxdWVzdC5hdXRvX2tleV9kb2xsYXJfcHJlZml4Ej9hdXRvIHByb3BlcnR5IGtleXMgbXVzdCBzdGFydCB3aXRoICckJyAoZm9yIGV4YW1wbGUgJyRicm93c2VyJykaYHRoaXMuc291cmNlICE9IGNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZS5QUk9QRVJUWV9TT1VSQ0VfQVVUT3x8IHRoaXMucHJvcGVydHlfa2V5LnN0YXJ0c1dpdGgoJyQnKVgCIi0KGUdldFByb3BlcnR5VmFsdWVzUmVzcG9uc2USDgoGdmFsdWVzGAEgAygJWAIiegoZR2V0QWN0aXZpdHlIZWF0bWFwUmVxdWVzdBIbCgtkaXN0aW5jdF9pZBgBIAEoCUIGukgDyAEBEigKCnRpbWVfcmFuZ2UYAiABKAsyFC5jb21tb24udjEuVGltZVJhbmdlEhQKDGluY2x1ZGVfYm90cxgDIAEoCFgCIisKCkhlYXRtYXBEYXkSDAoEZGF0ZRgBIAEoCRINCgVjb3VudBgCIAEoA1gCIkwKGkdldEFjdGl2aXR5SGVhdG1hcFJlc3BvbnNlEiwKBGRheXMYASADKAsyHi5zaGFyZWQuYWN0aXZpdHkudjEuSGVhdG1hcERheVgCIvEBChlHZXRQcm9maWxlU2Vzc2lvbnNSZXF1ZXN0Eh8KC2Rpc3RpbmN0X2lkGAEgASgJQgq6SAfIAQFyAhABEh0KCXBhZ2Vfc2l6ZRgCIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAMgASgJEj4KBHNvcnQYBCABKA4yJi5zaGFyZWQuYWN0aXZpdHkudjEuUHJvZmlsZVNlc3Npb25Tb3J0Qgi6SAWCAQIQARIUCgxpbmNsdWRlX2JvdHMYBSABKAgSKAoKdGltZV9yYW5nZRgGIAEoCzIULmNvbW1vbi52MS5UaW1lUmFuZ2VYAiL3AQoOUHJvZmlsZVNlc3Npb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIuCgpzdGFydGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLZXZlbnRfY291bnQYBCABKAMSDwoHYnJvd3NlchgFIAEoCRIKCgJvcxgGIAEoCRIOCgZkZXZpY2UYByABKAkSEAoIcGxhdGZvcm0YCCABKAkSCwoDYm90GAkgASgIEhAKCHJlY29yZGVkGAogASgIWAIibQoaR2V0UHJvZmlsZVNlc3Npb25zUmVzcG9uc2USNAoIc2Vzc2lvbnMYASADKAsyIi5zaGFyZWQuYWN0aXZpdHkudjEuUHJvZmlsZVNlc3Npb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJWAIiTQoWR2V0UHJvZmlsZVN0YXRzUmVxdWVzdBIbCgtkaXN0aW5jdF9pZBgBIAEoCUIGukgDyAEBEhQKDGluY2x1ZGVfYm90cxgCIAEoCFgCIv4BCgxQcm9maWxlU3RhdHMSLgoKZmlyc3Rfc2VlbhgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJbGFzdF9zZWVuGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIUCgx0b3RhbF9ldmVudHMYAyABKAMSDwoHYnJvd3NlchgEIAEoCRIXCg9icm93c2VyX3ZlcnNpb24YBSABKAkSCgoCb3MYBiABKAkSEgoKb3NfdmVyc2lvbhgHIAEoCRIOCgZkZXZpY2UYCCABKAkSDwoHY291bnRyeRgJIAEoCRIMCgRjaXR5GAogASgJWAIiqgEKF0dldFByb2ZpbGVTdGF0c1Jlc3BvbnNlEi8KBXN0YXRzGAEgASgLMiAuc2hhcmVkLmFjdGl2aXR5LnYxLlByb2ZpbGVTdGF0cxIvCgdoZWF0bWFwGAIgAygLMh4uc2hhcmVkLmFjdGl2aXR5LnYxLkhlYXRtYXBEYXkSKwoKcHJvcGVydGllcxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RYAiqYAQoRRXZlbnRFeHBsb3JlclNvcnQSIwofRVZFTlRfRVhQTE9SRVJfU09SVF9VTlNQRUNJRklFRBAAEhwKGEVWRU5UX0VYUExPUkVSX1NPUlRfVElNRRABEhwKGEVWRU5UX0VYUExPUkVSX1NPUlRfS0lORBACEiAKHEVWRU5UX0VYUExPUkVSX1NPUlRfUFJPUEVSVFkQAzACKqgBChpFdmVudEV4cGxvcmVyU29ydERpcmVjdGlvbhItCilFVkVOVF9FWFBMT1JFUl9TT1JUX0RJUkVDVElPTl9VTlNQRUNJRklFRBAAEiwKKEVWRU5UX0VYUExPUkVSX1NPUlRfRElSRUNUSU9OX0RFU0NFTkRJTkcQARIrCidFVkVOVF9FWFBMT1JFUl9TT1JUX0RJUkVDVElPTl9BU0NFTkRJTkcQAjACKqoBChJQcm9maWxlU2Vzc2lvblNvcnQSJAogUFJPRklMRV9TRVNTSU9OX1NPUlRfVU5TUEVDSUZJRUQQABIjCh9QUk9GSUxFX1NFU1NJT05fU09SVF9TVEFSVEVEX0FUEAESIQodUFJPRklMRV9TRVNTSU9OX1NPUlRfRFVSQVRJT04QAhIkCiBQUk9GSUxFX1NFU1NJT05fU09SVF9FVkVOVF9DT1VOVBADMAIyjgYKD0FjdGl2aXR5U2VydmljZRJqCg9HZXRBY3Rpdml0eUZlZWQSKi5zaGFyZWQuYWN0aXZpdHkudjEuR2V0QWN0aXZpdHlGZWVkUmVxdWVzdBorLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRBY3Rpdml0eUZlZWRSZXNwb25zZRJtChBHZXRFdmVudEV4cGxvcmVyEisuc2hhcmVkLmFjdGl2aXR5LnYxLkdldEV2ZW50RXhwbG9yZXJSZXF1ZXN0Giwuc2hhcmVkLmFjdGl2aXR5LnYxLkdldEV2ZW50RXhwbG9yZXJSZXNwb25zZRJYCg9HZXRGaWx0ZXJTY2hlbWESIS5jb21tb24udjEuR2V0RmlsdGVyU2NoZW1hUmVxdWVzdBoiLmNvbW1vbi52MS5HZXRGaWx0ZXJTY2hlbWFSZXNwb25zZRJwChFHZXRQcm9wZXJ0eVZhbHVlcxIsLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRQcm9wZXJ0eVZhbHVlc1JlcXVlc3QaLS5zaGFyZWQuYWN0aXZpdHkudjEuR2V0UHJvcGVydHlWYWx1ZXNSZXNwb25zZRJzChJHZXRBY3Rpdml0eUhlYXRtYXASLS5zaGFyZWQuYWN0aXZpdHkudjEuR2V0QWN0aXZpdHlIZWF0bWFwUmVxdWVzdBouLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRBY3Rpdml0eUhlYXRtYXBSZXNwb25zZRJzChJHZXRQcm9maWxlU2Vzc2lvbnMSLS5zaGFyZWQuYWN0aXZpdHkudjEuR2V0UHJvZmlsZVNlc3Npb25zUmVxdWVzdBouLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRQcm9maWxlU2Vzc2lvbnNSZXNwb25zZRJqCg9HZXRQcm9maWxlU3RhdHMSKi5zaGFyZWQuYWN0aXZpdHkudjEuR2V0UHJvZmlsZVN0YXRzUmVxdWVzdBorLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRQcm9maWxlU3RhdHNSZXNwb25zZUJWWkZnaXRodWIuY29tL3B1Zy1zaC9wdWcvaW50ZXJuYWwvZ2VuL3Byb3RvL3NoYXJlZC9hY3Rpdml0eS92MTthY3Rpdml0eXYxkgMLOANABMI+BBADGABiCGVkaXRpb25zcOkHeiJnb29nbGUvcHJvdG9idWYvY3BwX2ZlYXR1cmVzLnByb3Rv", [file_buf_validate_validate, file_common_v1_filter_schema, file_common_v1_filters, file_common_v1_time, file_google_protobuf_struct, file_google_protobuf_timestamp]);
+  fileDesc("CiFzaGFyZWQvYWN0aXZpdHkvdjEvYWN0aXZpdHkucHJvdG8SEnNoYXJlZC5hY3Rpdml0eS52MSKNCAoWR2V0QWN0aXZpdHlGZWVkUmVxdWVzdBIbCgtkaXN0aW5jdF9pZBgBIAEoCUIGukgDyAEBEhIKCnNlc3Npb25faWQYAiABKAkSKAoKdGltZV9yYW5nZRgDIAEoCzIULmNvbW1vbi52MS5UaW1lUmFuZ2USPQoQcHJvcGVydHlfZmlsdGVycxgEIAMoCzIZLmNvbW1vbi52MS5Qcm9wZXJ0eUZpbHRlckIIukgFkgECEBQSHQoJcGFnZV9zaXplGAUgASgFQgq6SAcaBRjoBygAEhIKCnBhZ2VfdG9rZW4YBiABKAkS2QEKBmV2ZW50cxgHIAMoCzIWLmNvbW1vbi52MS5FdmVudEZpbHRlckKwAbpIrAGSAagBEDIiowG6AZ8BChpzYXZlZF9ldmVudF9vbmx5X2luX2NoYXJ0cxJlYSBzYXZlZCBldmVudCB3b3JrcyBvbmx5IGluIHRoZSBldmVudHMgb2YgYSB0cmVuZHMsIHNlZ21lbnRhdGlvbiwgZnVubmVsLCBvciB3ZWVrZGF5IGFuZCBob3VyIGluc2lnaHQaGiF0aGlzLmtpbmQuc3RhcnRzV2l0aCgnQCcpEhQKDGluY2x1ZGVfYm90cxgIIAEoCDqxBLpIrQQa3gEKJ2FjdGl2aXR5X2ZlZWQuZXZlbnRzX25vbl9lbXB0eV9pbl9tdWx0aRJFZWFjaCBldmVudCBmaWx0ZXIgbXVzdCBzcGVjaWZ5IGEga2luZCBvciBhdCBsZWFzdCBvbmUgcHJvcGVydHkgZmlsdGVyGmx0aGlzLmV2ZW50cy5zaXplKCkgPiA1MHx8IHRoaXMuZXZlbnRzLnNpemUoKSA8PSAxfHwgdGhpcy5ldmVudHMuYWxsKGUsIGUua2luZCAhPSAnJyB8fCBlLmZpbHRlcnMuc2l6ZSgpID4gMCkayQIKImFjdGl2aXR5X2ZlZWQuc2Vzc2lvbl9maWx0ZXJfcmFuZ2USQGEgZmlsdGVyIGJ5IHdoZXJlIGEgc2Vzc2lvbiBiZWdhbiBvciBlbmRlZCByZXF1aXJlcyBhIHRpbWUgcmFuZ2Ua4AF0aGlzLnByb3BlcnR5X2ZpbHRlcnMuc2l6ZSgpID4gMjAgfHwgaGFzKHRoaXMudGltZV9yYW5nZSl8fCB0aGlzLnByb3BlcnR5X2ZpbHRlcnMuYWxsKGYsIGYuc291cmNlICE9IGNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZS5QUk9QRVJUWV9TT1VSQ0VfU0VTU0lPTl9FTlRSWSYmIGYuc291cmNlICE9IGNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZS5QUk9QRVJUWV9TT1VSQ0VfU0VTU0lPTl9FWElUKVgCIoECCg1BY3Rpdml0eUV2ZW50EhAKCGV2ZW50X2lkGAEgASgJEgwKBGtpbmQYAiABKAkSEwoLZGlzdGluY3RfaWQYAyABKAkSLgoKb2NjdXJfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKc2Vzc2lvbl9pZBgFIAEoCRIwCg9hdXRvX3Byb3BlcnRpZXMYBiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EjIKEWN1c3RvbV9wcm9wZXJ0aWVzGAcgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIPCgdwYXNzaXZlGAggASgIWAIiZwoXR2V0QWN0aXZpdHlGZWVkUmVzcG9uc2USMQoGZXZlbnRzGAEgAygLMiEuc2hhcmVkLmFjdGl2aXR5LnYxLkFjdGl2aXR5RXZlbnQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJWAIixwMKGUV2ZW50RXhwbG9yZXJTb3J0UHJvcGVydHkS7wIKCHByb3BlcnR5GAEgASgJQtwCukjYAsgBAXLSAjIUXlwkP1thLXpBLVowLTlfLi1dKyRSCiRib3Rfc2NvcmVSDSR2ZXJpZmllZF9ib3RSByRtb2JpbGVSCCRjb3VudHJ5UgckcmVnaW9uUgUkY2l0eVIIJGJyb3dzZXJSDyRicm93c2VyVmVyc2lvblIDJG9zUgokb3NWZXJzaW9uUgckZGV2aWNlUgkkcGxhdGZvcm1SBCR1cmxSCiR1dG1Tb3VyY2VSCiR1dG1NZWRpdW1SDCR1dG1DYW1wYWlnblIJJHBhdGhuYW1lUgkkaG9zdG5hbWVSCSRyZWZlcnJlclIPJHJlZmVycmVyRG9tYWluUggkY2hhbm5lbFIHJGxvY2FsZVILJHNjcmVlblNpemVSCCR1dG1UZXJtUgskdXRtQ29udGVudFIKJHBhZ2VUaXRsZVIEJGJvdFILJGJvdF9yZWFzb25SCCRwYXNzaXZlEjYKBnNvdXJjZRgCIAEoDjIZLmNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZUILukgIyAEBggECGAFYAiLXEwoXR2V0RXZlbnRFeHBsb3JlclJlcXVlc3QSEwoLZGlzdGluY3RfaWQYASABKAkSEgoKc2Vzc2lvbl9pZBgCIAEoCRIoCgp0aW1lX3JhbmdlGAMgASgLMhQuY29tbW9uLnYxLlRpbWVSYW5nZRI9ChBwcm9wZXJ0eV9maWx0ZXJzGAQgAygLMhkuY29tbW9uLnYxLlByb3BlcnR5RmlsdGVyQgi6SAWSAQIQFBIdCglwYWdlX3NpemUYBSABKAVCCrpIBxoFGOgHKAASEgoKcGFnZV90b2tlbhgGIAEoCRLZAQoGZXZlbnRzGAcgAygLMhYuY29tbW9uLnYxLkV2ZW50RmlsdGVyQrABukisAZIBqAEQMiKjAboBnwEKGnNhdmVkX2V2ZW50X29ubHlfaW5fY2hhcnRzEmVhIHNhdmVkIGV2ZW50IHdvcmtzIG9ubHkgaW4gdGhlIGV2ZW50cyBvZiBhIHRyZW5kcywgc2VnbWVudGF0aW9uLCBmdW5uZWwsIG9yIHdlZWtkYXkgYW5kIGhvdXIgaW5zaWdodBoaIXRoaXMua2luZC5zdGFydHNXaXRoKCdAJykSFAoMaW5jbHVkZV9ib3RzGAggASgIEj0KBHNvcnQYCSABKA4yJS5zaGFyZWQuYWN0aXZpdHkudjEuRXZlbnRFeHBsb3JlclNvcnRCCLpIBYIBAhABElAKDnNvcnRfZGlyZWN0aW9uGAogASgOMi4uc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0RGlyZWN0aW9uQgi6SAWCAQIQARJECg1zb3J0X3Byb3BlcnR5GAsgASgLMi0uc2hhcmVkLmFjdGl2aXR5LnYxLkV2ZW50RXhwbG9yZXJTb3J0UHJvcGVydHkSFwoPZXhjbHVkZV9wYXNzaXZlGAwgASgIOpIOukiODhrfAQooZXZlbnRfZXhwbG9yZXIuZXZlbnRzX25vbl9lbXB0eV9pbl9tdWx0aRJFZWFjaCBldmVudCBmaWx0ZXIgbXVzdCBzcGVjaWZ5IGEga2luZCBvciBhdCBsZWFzdCBvbmUgcHJvcGVydHkgZmlsdGVyGmx0aGlzLmV2ZW50cy5zaXplKCkgPiA1MHx8IHRoaXMuZXZlbnRzLnNpemUoKSA8PSAxfHwgdGhpcy5ldmVudHMuYWxsKGUsIGUua2luZCAhPSAnJyB8fCBlLmZpbHRlcnMuc2l6ZSgpID4gMCka4QEKHGV2ZW50X2V4cGxvcmVyLnNvcnRfcHJvcGVydHkSVHNvcnRfcHJvcGVydHkgaXMgcmVxdWlyZWQgd2l0aCBFVkVOVF9FWFBMT1JFUl9TT1JUX1BST1BFUlRZIGFuZCBhbGxvd2VkIG9ubHkgd2l0aCBpdBpraGFzKHRoaXMuc29ydF9wcm9wZXJ0eSkgPT0gKHRoaXMuc29ydCA9PSBzaGFyZWQuYWN0aXZpdHkudjEuRXZlbnRFeHBsb3JlclNvcnQuRVZFTlRfRVhQTE9SRVJfU09SVF9QUk9QRVJUWSkarAIKI2V2ZW50X2V4cGxvcmVyLnBhZ2VfdG9rZW5fdGltZV9zb3J0Ekxvbmx5IHRoZSB0aW1lIHNvcnQgcGFnZXM6IHNlbmQgcGFnZV90b2tlbiBvbmx5IHdpdGggRVZFTlRfRVhQTE9SRVJfU09SVF9USU1FGrYBdGhpcy5wYWdlX3Rva2VuID09ICcnfHwgdGhpcy5zb3J0ID09IHNoYXJlZC5hY3Rpdml0eS52MS5FdmVudEV4cGxvcmVyU29ydC5FVkVOVF9FWFBMT1JFUl9TT1JUX1VOU1BFQ0lGSUVEfHwgdGhpcy5zb3J0ID09IHNoYXJlZC5hY3Rpdml0eS52MS5FdmVudEV4cGxvcmVyU29ydC5FVkVOVF9FWFBMT1JFUl9TT1JUX1RJTUUaqQIKHWV2ZW50X2V4cGxvcmVyLnNvcnRfcGFnZV9zaXplEk9hIHNvcnQgb3RoZXIgdGhhbiB0aW1lIHJldHVybnMgYXQgbW9zdCAyMDAgZXZlbnRzOiBzZXQgcGFnZV9zaXplIHRvIDIwMCBvciBsZXNzGrYBdGhpcy5zb3J0ID09IHNoYXJlZC5hY3Rpdml0eS52MS5FdmVudEV4cGxvcmVyU29ydC5FVkVOVF9FWFBMT1JFUl9TT1JUX1VOU1BFQ0lGSUVEfHwgdGhpcy5zb3J0ID09IHNoYXJlZC5hY3Rpdml0eS52MS5FdmVudEV4cGxvcmVyU29ydC5FVkVOVF9FWFBMT1JFUl9TT1JUX1RJTUV8fCB0aGlzLnBhZ2Vfc2l6ZSA8PSAyMDAanQMKImV2ZW50X2V4cGxvcmVyLnNvcnRfcHJvcGVydHlfcmFuZ2USggFzb3J0aW5nIGJ5ICR1cmwsICRwYXRobmFtZSwgJHJlZmVycmVyLCAkcGFnZVRpdGxlLCAkYnJvd3NlclZlcnNpb24sICRjaXR5IG9yICRvc1ZlcnNpb24gcmVxdWlyZXMgYSB0aW1lIHJhbmdlIG9mIGF0IG1vc3QgMzYxIGhvdXJzGvEBIWhhcyh0aGlzLnNvcnRfcHJvcGVydHkpfHwgISh0aGlzLnNvcnRfcHJvcGVydHkucHJvcGVydHkgaW4gWyckdXJsJywgJyRwYXRobmFtZScsICckcmVmZXJyZXInLCAnJHBhZ2VUaXRsZScsICckYnJvd3NlclZlcnNpb24nLCAnJGNpdHknLCAnJG9zVmVyc2lvbiddKXx8IChoYXModGhpcy50aW1lX3JhbmdlKSAmJiB0aGlzLnRpbWVfcmFuZ2UudG8gPD0gdGhpcy50aW1lX3JhbmdlLmZyb20gKyBkdXJhdGlvbignMzYxaCcpKRrKAgojZXZlbnRfZXhwbG9yZXIuc2Vzc2lvbl9maWx0ZXJfcmFuZ2USQGEgZmlsdGVyIGJ5IHdoZXJlIGEgc2Vzc2lvbiBiZWdhbiBvciBlbmRlZCByZXF1aXJlcyBhIHRpbWUgcmFuZ2Ua4AF0aGlzLnByb3BlcnR5X2ZpbHRlcnMuc2l6ZSgpID4gMjAgfHwgaGFzKHRoaXMudGltZV9yYW5nZSl8fCB0aGlzLnByb3BlcnR5X2ZpbHRlcnMuYWxsKGYsIGYuc291cmNlICE9IGNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZS5QUk9QRVJUWV9TT1VSQ0VfU0VTU0lPTl9FTlRSWSYmIGYuc291cmNlICE9IGNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZS5QUk9QRVJUWV9TT1VSQ0VfU0VTU0lPTl9FWElUKVgCImgKGEdldEV2ZW50RXhwbG9yZXJSZXNwb25zZRIxCgZldmVudHMYASADKAsyIS5zaGFyZWQuYWN0aXZpdHkudjEuQWN0aXZpdHlFdmVudBIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAlYAiK1AwoYR2V0UHJvcGVydHlWYWx1ZXNSZXF1ZXN0EkkKDHByb3BlcnR5X2tleRgBIAEoCUIzukgwyAEBcisYgAgyJl5cJD9bYS16QS1aMC05Xy1dKyhcLlthLXpBLVowLTlfLV0rKSokEjoKBnNvdXJjZRgCIAEoDjIZLmNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZUIPukgMyAEBggEGGAEYAhgDEi8KCmV2ZW50X2tpbmQYAyABKAlCG7pIGHIWGP8BMhFeW2EtekEtWjAtOV8uLV0qJDreAbpI2gEa1wEKMmdldF9wcm9wZXJ0eV92YWx1ZXNfcmVxdWVzdC5hdXRvX2tleV9kb2xsYXJfcHJlZml4Ej9hdXRvIHByb3BlcnR5IGtleXMgbXVzdCBzdGFydCB3aXRoICckJyAoZm9yIGV4YW1wbGUgJyRicm93c2VyJykaYHRoaXMuc291cmNlICE9IGNvbW1vbi52MS5Qcm9wZXJ0eVNvdXJjZS5QUk9QRVJUWV9TT1VSQ0VfQVVUT3x8IHRoaXMucHJvcGVydHlfa2V5LnN0YXJ0c1dpdGgoJyQnKVgCIi0KGUdldFByb3BlcnR5VmFsdWVzUmVzcG9uc2USDgoGdmFsdWVzGAEgAygJWAIiegoZR2V0QWN0aXZpdHlIZWF0bWFwUmVxdWVzdBIbCgtkaXN0aW5jdF9pZBgBIAEoCUIGukgDyAEBEigKCnRpbWVfcmFuZ2UYAiABKAsyFC5jb21tb24udjEuVGltZVJhbmdlEhQKDGluY2x1ZGVfYm90cxgDIAEoCFgCIisKCkhlYXRtYXBEYXkSDAoEZGF0ZRgBIAEoCRINCgVjb3VudBgCIAEoA1gCIkwKGkdldEFjdGl2aXR5SGVhdG1hcFJlc3BvbnNlEiwKBGRheXMYASADKAsyHi5zaGFyZWQuYWN0aXZpdHkudjEuSGVhdG1hcERheVgCIvEBChlHZXRQcm9maWxlU2Vzc2lvbnNSZXF1ZXN0Eh8KC2Rpc3RpbmN0X2lkGAEgASgJQgq6SAfIAQFyAhABEh0KCXBhZ2Vfc2l6ZRgCIAEoBUIKukgHGgUY6AcoABISCgpwYWdlX3Rva2VuGAMgASgJEj4KBHNvcnQYBCABKA4yJi5zaGFyZWQuYWN0aXZpdHkudjEuUHJvZmlsZVNlc3Npb25Tb3J0Qgi6SAWCAQIQARIUCgxpbmNsdWRlX2JvdHMYBSABKAgSKAoKdGltZV9yYW5nZRgGIAEoCzIULmNvbW1vbi52MS5UaW1lUmFuZ2VYAiKwAgoOUHJvZmlsZVNlc3Npb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIuCgpzdGFydGVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLZXZlbnRfY291bnQYBCABKAMSDwoHYnJvd3NlchgFIAEoCRIKCgJvcxgGIAEoCRIOCgZkZXZpY2UYByABKAkSEAoIcGxhdGZvcm0YCCABKAkSCwoDYm90GAkgASgIEhAKCHJlY29yZGVkGAogASgIEjcKCWFzc2lzdGFudBgLIAEoCzIkLnNoYXJlZC5hY3Rpdml0eS52MS5TZXNzaW9uQXNzaXN0YW50WAIiIgoQU2Vzc2lvbkFzc2lzdGFudBIMCgRuYW1lGAEgASgJWAIibQoaR2V0UHJvZmlsZVNlc3Npb25zUmVzcG9uc2USNAoIc2Vzc2lvbnMYASADKAsyIi5zaGFyZWQuYWN0aXZpdHkudjEuUHJvZmlsZVNlc3Npb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJWAIiTQoWR2V0UHJvZmlsZVN0YXRzUmVxdWVzdBIbCgtkaXN0aW5jdF9pZBgBIAEoCUIGukgDyAEBEhQKDGluY2x1ZGVfYm90cxgCIAEoCFgCIv4BCgxQcm9maWxlU3RhdHMSLgoKZmlyc3Rfc2VlbhgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJbGFzdF9zZWVuGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIUCgx0b3RhbF9ldmVudHMYAyABKAMSDwoHYnJvd3NlchgEIAEoCRIXCg9icm93c2VyX3ZlcnNpb24YBSABKAkSCgoCb3MYBiABKAkSEgoKb3NfdmVyc2lvbhgHIAEoCRIOCgZkZXZpY2UYCCABKAkSDwoHY291bnRyeRgJIAEoCRIMCgRjaXR5GAogASgJWAIiqgEKF0dldFByb2ZpbGVTdGF0c1Jlc3BvbnNlEi8KBXN0YXRzGAEgASgLMiAuc2hhcmVkLmFjdGl2aXR5LnYxLlByb2ZpbGVTdGF0cxIvCgdoZWF0bWFwGAIgAygLMh4uc2hhcmVkLmFjdGl2aXR5LnYxLkhlYXRtYXBEYXkSKwoKcHJvcGVydGllcxgDIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RYAiqYAQoRRXZlbnRFeHBsb3JlclNvcnQSIwofRVZFTlRfRVhQTE9SRVJfU09SVF9VTlNQRUNJRklFRBAAEhwKGEVWRU5UX0VYUExPUkVSX1NPUlRfVElNRRABEhwKGEVWRU5UX0VYUExPUkVSX1NPUlRfS0lORBACEiAKHEVWRU5UX0VYUExPUkVSX1NPUlRfUFJPUEVSVFkQAzACKqgBChpFdmVudEV4cGxvcmVyU29ydERpcmVjdGlvbhItCilFVkVOVF9FWFBMT1JFUl9TT1JUX0RJUkVDVElPTl9VTlNQRUNJRklFRBAAEiwKKEVWRU5UX0VYUExPUkVSX1NPUlRfRElSRUNUSU9OX0RFU0NFTkRJTkcQARIrCidFVkVOVF9FWFBMT1JFUl9TT1JUX0RJUkVDVElPTl9BU0NFTkRJTkcQAjACKqoBChJQcm9maWxlU2Vzc2lvblNvcnQSJAogUFJPRklMRV9TRVNTSU9OX1NPUlRfVU5TUEVDSUZJRUQQABIjCh9QUk9GSUxFX1NFU1NJT05fU09SVF9TVEFSVEVEX0FUEAESIQodUFJPRklMRV9TRVNTSU9OX1NPUlRfRFVSQVRJT04QAhIkCiBQUk9GSUxFX1NFU1NJT05fU09SVF9FVkVOVF9DT1VOVBADMAIyjgYKD0FjdGl2aXR5U2VydmljZRJqCg9HZXRBY3Rpdml0eUZlZWQSKi5zaGFyZWQuYWN0aXZpdHkudjEuR2V0QWN0aXZpdHlGZWVkUmVxdWVzdBorLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRBY3Rpdml0eUZlZWRSZXNwb25zZRJtChBHZXRFdmVudEV4cGxvcmVyEisuc2hhcmVkLmFjdGl2aXR5LnYxLkdldEV2ZW50RXhwbG9yZXJSZXF1ZXN0Giwuc2hhcmVkLmFjdGl2aXR5LnYxLkdldEV2ZW50RXhwbG9yZXJSZXNwb25zZRJYCg9HZXRGaWx0ZXJTY2hlbWESIS5jb21tb24udjEuR2V0RmlsdGVyU2NoZW1hUmVxdWVzdBoiLmNvbW1vbi52MS5HZXRGaWx0ZXJTY2hlbWFSZXNwb25zZRJwChFHZXRQcm9wZXJ0eVZhbHVlcxIsLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRQcm9wZXJ0eVZhbHVlc1JlcXVlc3QaLS5zaGFyZWQuYWN0aXZpdHkudjEuR2V0UHJvcGVydHlWYWx1ZXNSZXNwb25zZRJzChJHZXRBY3Rpdml0eUhlYXRtYXASLS5zaGFyZWQuYWN0aXZpdHkudjEuR2V0QWN0aXZpdHlIZWF0bWFwUmVxdWVzdBouLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRBY3Rpdml0eUhlYXRtYXBSZXNwb25zZRJzChJHZXRQcm9maWxlU2Vzc2lvbnMSLS5zaGFyZWQuYWN0aXZpdHkudjEuR2V0UHJvZmlsZVNlc3Npb25zUmVxdWVzdBouLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRQcm9maWxlU2Vzc2lvbnNSZXNwb25zZRJqCg9HZXRQcm9maWxlU3RhdHMSKi5zaGFyZWQuYWN0aXZpdHkudjEuR2V0UHJvZmlsZVN0YXRzUmVxdWVzdBorLnNoYXJlZC5hY3Rpdml0eS52MS5HZXRQcm9maWxlU3RhdHNSZXNwb25zZUJWWkZnaXRodWIuY29tL3B1Zy1zaC9wdWcvaW50ZXJuYWwvZ2VuL3Byb3RvL3NoYXJlZC9hY3Rpdml0eS92MTthY3Rpdml0eXYxkgMLOANABMI+BBADGABiCGVkaXRpb25zcOkHeiJnb29nbGUvcHJvdG9idWYvY3BwX2ZlYXR1cmVzLnByb3Rv", [file_buf_validate_validate, file_common_v1_filter_schema, file_common_v1_filters, file_common_v1_time, file_google_protobuf_struct, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message shared.activity.v1.GetActivityFeedRequest
@@ -49,7 +49,8 @@ export type GetActivityFeedRequest = Message<"shared.activity.v1.GetActivityFeed
   timeRange?: TimeRange | undefined;
 
   /**
-   * Optional. Filter by event properties (auto or custom).
+   * Optional. Filter by event properties (auto or custom), and with a time_range also by where an
+   * event's session began or ended (PROPERTY_SOURCE_SESSION_ENTRY and PROPERTY_SOURCE_SESSION_EXIT).
    *
    * @generated from field: repeated common.v1.PropertyFilter property_filters = 4;
    */
@@ -137,6 +138,14 @@ export type ActivityEvent = Message<"shared.activity.v1.ActivityEvent"> & {
    * @generated from field: google.protobuf.Struct custom_properties = 7;
    */
   customProperties?: JsonObject | undefined;
+
+  /**
+   * The event can come while the person isn't there. Its sender said so with $passive, or its
+   * kind does, such as notification_received.
+   *
+   * @generated from field: bool passive = 8;
+   */
+  passive: boolean;
 };
 
 /**
@@ -228,7 +237,8 @@ export type GetEventExplorerRequest = Message<"shared.activity.v1.GetEventExplor
   timeRange?: TimeRange | undefined;
 
   /**
-   * Optional. Filter by event properties (auto or custom).
+   * Optional. Filter by event properties (auto or custom), and with a time_range also by where an
+   * event's session began or ended (PROPERTY_SOURCE_SESSION_ENTRY and PROPERTY_SOURCE_SESSION_EXIT).
    *
    * @generated from field: repeated common.v1.PropertyFilter property_filters = 4;
    */
@@ -289,6 +299,13 @@ export type GetEventExplorerRequest = Message<"shared.activity.v1.GetEventExplor
    * @generated from field: shared.activity.v1.EventExplorerSortProperty sort_property = 11;
    */
   sortProperty?: EventExplorerSortProperty | undefined;
+
+  /**
+   * Optional. Leaves out passive events.
+   *
+   * @generated from field: bool exclude_passive = 12;
+   */
+  excludePassive: boolean;
 };
 
 /**
@@ -333,6 +350,9 @@ export type GetPropertyValuesRequest = Message<"shared.activity.v1.GetPropertyVa
   propertyKey: string;
 
   /**
+   * PROPERTY_SOURCE_AUTO, PROPERTY_SOURCE_CUSTOM or PROPERTY_SOURCE_PROFILE. For a filter by where
+   * a session began or ended, ask for the property's own values.
+   *
    * @generated from field: common.v1.PropertySource source = 2;
    */
   source: PropertySource;
@@ -414,6 +434,8 @@ export type HeatmapDay = Message<"shared.activity.v1.HeatmapDay"> & {
   date: string;
 
   /**
+   * Passive events don't count.
+   *
    * @generated from field: int64 count = 2;
    */
   count: bigint;
@@ -506,7 +528,8 @@ export const GetProfileSessionsRequestSchema: GenMessage<GetProfileSessionsReque
   messageDesc(file_shared_activity_v1_activity, 11);
 
 /**
- * ProfileSession is one session of a profile, aggregated over every event in it.
+ * ProfileSession is one session of a profile, aggregated over every active event in it.
+ * Passive ones (ActivityEvent.passive) start no session and make none longer.
  *
  * @generated from message shared.activity.v1.ProfileSession
  */
@@ -538,28 +561,32 @@ export type ProfileSession = Message<"shared.activity.v1.ProfileSession"> & {
   eventCount: bigint;
 
   /**
-   * Browser name from the session's latest event (e.g. "Chrome"). Empty if unavailable.
+   * Browser name (e.g. "Chrome") from the session's latest event that names a browser, an
+   * OS, a version of either or a device. An event sent by a server usually names none.
+   * Empty if unavailable.
    *
    * @generated from field: string browser = 5;
    */
   browser: string;
 
   /**
-   * OS name from the session's latest event (e.g. "Mac OS X"). Empty if unavailable.
+   * OS name (e.g. "Mac OS X") from the same event as browser. Empty if unavailable.
    *
    * @generated from field: string os = 6;
    */
   os: string;
 
   /**
-   * Device model from the session's latest event (e.g. "iPhone"). Empty for desktop browsers.
+   * Device model (e.g. "iPhone") from the same event as browser. Empty for desktop browsers.
    *
    * @generated from field: string device = 7;
    */
   device: string;
 
   /**
-   * Platform from the session's latest event (e.g. "web", "ios"). Empty if unavailable.
+   * Platform (e.g. "web", "ios") from the same event as browser, or from the session's
+   * latest event when none names a browser, an OS, a version of either or a device. Empty
+   * if unavailable.
    *
    * @generated from field: string platform = 8;
    */
@@ -581,6 +608,14 @@ export type ProfileSession = Message<"shared.activity.v1.ProfileSession"> & {
    * @generated from field: bool recorded = 10;
    */
   recorded: boolean;
+
+  /**
+   * Set when the session is an AI assistant's: it used tools for the person, and every
+   * active event of the session is one of an MCP server's (mcp_tool_called and the like).
+   *
+   * @generated from field: shared.activity.v1.SessionAssistant assistant = 11;
+   */
+  assistant?: SessionAssistant | undefined;
 };
 
 /**
@@ -589,6 +624,28 @@ export type ProfileSession = Message<"shared.activity.v1.ProfileSession"> & {
  */
 export const ProfileSessionSchema: GenMessage<ProfileSession> = /*@__PURE__*/
   messageDesc(file_shared_activity_v1_activity, 12);
+
+/**
+ * SessionAssistant is the AI assistant that a session is of.
+ *
+ * @generated from message shared.activity.v1.SessionAssistant
+ */
+export type SessionAssistant = Message<"shared.activity.v1.SessionAssistant"> & {
+  /**
+   * What it calls itself, such as "ChatGPT". It can be any text, and is empty
+   * when it doesn't say.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message shared.activity.v1.SessionAssistant.
+ * Use `create(SessionAssistantSchema)` to create a new message.
+ */
+export const SessionAssistantSchema: GenMessage<SessionAssistant> = /*@__PURE__*/
+  messageDesc(file_shared_activity_v1_activity, 13);
 
 /**
  * @generated from message shared.activity.v1.GetProfileSessionsResponse
@@ -612,7 +669,7 @@ export type GetProfileSessionsResponse = Message<"shared.activity.v1.GetProfileS
  * Use `create(GetProfileSessionsResponseSchema)` to create a new message.
  */
 export const GetProfileSessionsResponseSchema: GenMessage<GetProfileSessionsResponse> = /*@__PURE__*/
-  messageDesc(file_shared_activity_v1_activity, 13);
+  messageDesc(file_shared_activity_v1_activity, 14);
 
 /**
  * @generated from message shared.activity.v1.GetProfileStatsRequest
@@ -638,11 +695,13 @@ export type GetProfileStatsRequest = Message<"shared.activity.v1.GetProfileStats
  * Use `create(GetProfileStatsRequestSchema)` to create a new message.
  */
 export const GetProfileStatsRequestSchema: GenMessage<GetProfileStatsRequest> = /*@__PURE__*/
-  messageDesc(file_shared_activity_v1_activity, 14);
+  messageDesc(file_shared_activity_v1_activity, 15);
 
 /**
- * ProfileStats holds aggregate event statistics and device/location context
- * derived from the profile's latest event.
+ * ProfileStats holds aggregate event statistics and the profile's last known client and
+ * place. The client (browser, OS, the version of each, and device) comes whole from the
+ * latest event that names any of it, and so does the place (country, region and city). An
+ * event sent by a server usually names neither, and then changes neither.
  *
  * @generated from message shared.activity.v1.ProfileStats
  */
@@ -655,63 +714,64 @@ export type ProfileStats = Message<"shared.activity.v1.ProfileStats"> & {
   firstSeen?: Timestamp | undefined;
 
   /**
-   * Timestamp of the most recent event recorded for this profile.
+   * Timestamp of the most recent active event recorded for this profile. Unset when all of
+   * them are passive.
    *
    * @generated from field: google.protobuf.Timestamp last_seen = 2;
    */
   lastSeen?: Timestamp | undefined;
 
   /**
-   * Total number of events recorded for this profile.
+   * Total number of events recorded for this profile, passive ones too.
    *
    * @generated from field: int64 total_events = 3;
    */
   totalEvents: bigint;
 
   /**
-   * Browser name from the latest event (e.g. "Chrome"). Empty if unavailable.
+   * Browser name of the last known client (e.g. "Chrome"). Empty if unavailable.
    *
    * @generated from field: string browser = 4;
    */
   browser: string;
 
   /**
-   * Major browser version from the latest event (e.g. "124"). Empty if unavailable.
+   * Major browser version of the last known client (e.g. "124"). Empty if unavailable.
    *
    * @generated from field: string browser_version = 5;
    */
   browserVersion: string;
 
   /**
-   * OS name from the latest event (e.g. "Mac OS X"). Empty if unavailable.
+   * OS name of the last known client (e.g. "Mac OS X"). Empty if unavailable.
    *
    * @generated from field: string os = 6;
    */
   os: string;
 
   /**
-   * Major OS version from the latest event (e.g. "14"). Empty if unavailable.
+   * Major OS version of the last known client (e.g. "14"). Empty if unavailable.
    *
    * @generated from field: string os_version = 7;
    */
   osVersion: string;
 
   /**
-   * Device model from the latest event (e.g. "iPhone"). Empty for desktop browsers.
+   * Device model of the last known client (e.g. "iPhone"). Empty for desktop browsers.
    *
    * @generated from field: string device = 8;
    */
   device: string;
 
   /**
-   * Country name from the latest event (e.g. "United States"). Empty if unavailable.
+   * Country of the last known place (e.g. "United States"). Empty if unavailable.
    *
    * @generated from field: string country = 9;
    */
   country: string;
 
   /**
-   * City name from the latest event (e.g. "San Francisco"). Empty if unavailable.
+   * City of the last known place (e.g. "San Francisco"). Empty if unavailable.
    *
    * @generated from field: string city = 10;
    */
@@ -723,7 +783,7 @@ export type ProfileStats = Message<"shared.activity.v1.ProfileStats"> & {
  * Use `create(ProfileStatsSchema)` to create a new message.
  */
 export const ProfileStatsSchema: GenMessage<ProfileStats> = /*@__PURE__*/
-  messageDesc(file_shared_activity_v1_activity, 15);
+  messageDesc(file_shared_activity_v1_activity, 16);
 
 /**
  * @generated from message shared.activity.v1.GetProfileStatsResponse
@@ -737,7 +797,7 @@ export type GetProfileStatsResponse = Message<"shared.activity.v1.GetProfileStat
   stats?: ProfileStats | undefined;
 
   /**
-   * Per-day event counts for the last 60 days.
+   * Per-day counts of active events for the last 60 days.
    *
    * @generated from field: repeated shared.activity.v1.HeatmapDay heatmap = 2;
    */
@@ -757,7 +817,7 @@ export type GetProfileStatsResponse = Message<"shared.activity.v1.GetProfileStat
  * Use `create(GetProfileStatsResponseSchema)` to create a new message.
  */
 export const GetProfileStatsResponseSchema: GenMessage<GetProfileStatsResponse> = /*@__PURE__*/
-  messageDesc(file_shared_activity_v1_activity, 16);
+  messageDesc(file_shared_activity_v1_activity, 17);
 
 /**
  * EventExplorerSort names the column GetEventExplorer orders by.
@@ -799,7 +859,8 @@ export enum EventExplorerSort {
    * with no value come last in both directions. Values sort as stored, so
    * $country sorts by its two-letter code and a flag as the text false or
    * true. $mobile and $bot are stored as false when an event does not set
-   * them, so such an event sorts as false. Ties are newest first.
+   * them, so such an event sorts as false, and $passive is then stored as the
+   * event's kind has it. Ties are newest first.
    *
    * @generated from enum value: EVENT_EXPLORER_SORT_PROPERTY = 3;
    */
@@ -897,6 +958,8 @@ export const ActivityService: GenService<{
   /**
    * GetActivityFeed returns a paginated, filterable list of events for a user profile.
    * Resolves profile aliases so merged anonymous events are included.
+   * An event with passive set can come while the person isn't there, such as a push that
+   * arrives or a renewed subscription, so it doesn't say when they were last active.
    * Traffic tagged as a bot at ingest is excluded unless include_bots is true.
    *
    * @generated from rpc shared.activity.v1.ActivityService.GetActivityFeed
@@ -909,6 +972,8 @@ export const ActivityService: GenService<{
   /**
    * GetEventExplorer returns a paginated, filterable list of events across all users
    * in a project. Does not resolve aliases.
+   * An event with passive set can come while the person isn't there, such as a push
+   * that arrives or a renewed subscription. exclude_passive leaves those out.
    * Newest first unless sort or sort_direction says otherwise. Every sort is
    * descending unless sort_direction is ascending, so an event-name sort runs
    * from z to a. Only the time order pages: a sort by event name or by a
@@ -955,6 +1020,7 @@ export const ActivityService: GenService<{
   /**
    * GetActivityHeatmap returns per-day event counts for a user profile over a time window.
    * Defaults to the last 60 days when no time_range is provided.
+   * Passive events, which can come while the person isn't there, don't count.
    * Traffic tagged as a bot at ingest is excluded unless include_bots is true.
    *
    * @generated from rpc shared.activity.v1.ActivityService.GetActivityHeatmap
@@ -972,6 +1038,9 @@ export const ActivityService: GenService<{
    * a profile with more events than any one page can hold still lists every
    * session, with exact durations and counts. Resolves profile aliases so merged anonymous events are
    * included.
+   * Passive events, which can come while the person isn't there, belong to no session:
+   * they start none, make none longer and aren't counted in any. When assistant is set, an
+   * AI assistant such as ChatGPT used tools for the person in that session.
    * To page, send the previous response's next_page_token back as page_token; an
    * empty next_page_token means there are no more pages. A token is only valid for
    * the sort it was issued under: to change sort, start again with no page_token.
@@ -989,9 +1058,11 @@ export const ActivityService: GenService<{
     output: typeof GetProfileSessionsResponseSchema;
   },
   /**
-   * GetProfileStats returns aggregate statistics, device/browser/location context from the
-   * latest event, per-day heatmap data (last 60 days), and profile properties for a profile.
+   * GetProfileStats returns aggregate statistics, the last known browser, device and place,
+   * per-day heatmap data (last 60 days), and profile properties for a profile.
    * Resolves aliases so merged anonymous events are included.
+   * last_seen and the heatmap leave out passive events, which can come while the person
+   * isn't there, such as a push that arrives. total_events counts them.
    * Traffic tagged as a bot at ingest is excluded unless include_bots is true, so a
    * profile whose events are all bot-tagged omits stats entirely and returns no heatmap
    * days. That is not a NotFound, and profile properties are still returned.
