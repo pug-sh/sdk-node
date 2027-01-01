@@ -345,7 +345,7 @@ describe('toEvent occurTime', () => {
   })
 
   it('preserves an explicit epoch-0 timestamp instead of treating 0 as unset', () => {
-    // Regression: `0` is falsy, so a naive `opts.timestamp && …` guard silently dropped it.
+    // Regression: `0` is falsy, so a naive `opts.timestamp && ...` guard silently dropped it.
     const e = toEvent('my.custom', SESSION, 'user_1', {}, { timestamp: 0 })
     expect(e?.occurTime?.seconds).toBe(0n)
   })

@@ -81,9 +81,9 @@ const makeStringValue = (raw: string): PropertyValue => {
 /**
  * Maps an untyped JS value to a PropertyValue oneof. Returns null when the value cannot
  * be represented; the caller omits the property.
- *   string → stringValue (truncated) · boolean → boolValue · number → int/double
- *   bigint → intValue · Date → timestampValue · Duration or { seconds, nanos } → durationValue
- *   other object/array → JSON string · null/undefined → drop
+ *   string: stringValue (truncated); boolean: boolValue; number: int/double
+ *   bigint: intValue; Date: timestampValue; Duration or { seconds, nanos }: durationValue
+ *   other object/array: JSON string; null/undefined: dropped
  */
 const jsValueToPropertyValue = (v: unknown): PropertyValue | null => {
   if (v === null || v === undefined) {
