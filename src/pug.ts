@@ -8,9 +8,10 @@ import {
   IDENTIFY_NAMES,
   resolveBatchConfig,
 } from './batch.js'
-import { toPugError } from './errors.js'
+import { PugError, toPugError } from './errors.js'
 import { type Event, EventSchema } from './gen/sdk/events/v1/events_pb.js'
 import { type IdentifyRequest, IdentifyRequestSchema } from './gen/sdk/profiles/v1/profiles_pb.js'
+import type { ListResponse } from './gen/shared/profiles/v1/profiles_pb.js'
 import { log } from './logger.js'
 import { createRpcClients, type RpcClients } from './rpc.js'
 import { formatValidationError, type JsonValue, type TrackFn, type TrackOptions, toEvent } from './track.js'
@@ -65,6 +66,24 @@ const hasNonFinite = (value: JsonValue): boolean =>
   typeof value === 'number'
     ? !Number.isFinite(value)
     : typeof value === 'object' && value !== null && Object.values(value).some(hasNonFinite)
+
+// What a server that knows a condition of `profiles.list` sends with its first page, and the release
+// that has it first.
+const LIST_CONDITIONS = [
+  { condition: 'funnelCondition', counts: 'funnelCounts', since: 'v0.0.123' },
+  { condition: 'pathCondition', counts: 'pathCounts', since: 'v0.0.124' },
+] as const
+
+// Older servers ignore a condition they don't know. `first` is the answer's first page, if there is one.
+const assertConditionsKnown = (req: Parameters<RpcClients['profiles']['list']>[0], first?: ListResponse): void => {
+  for (const { condition, counts, since } of LIST_CONDITIONS) {
+    if (req[condition] && !first?.[counts]) {
+      throw new PugError(
+        `this Pug server doesn't know ${condition} and would list everybody: update it to ${since} or later`,
+      )
+    }
+  }
+}
 
 export class Pug {
   private readonly rpc: RpcClients
@@ -211,7 +230,10 @@ export class Pug {
     getByExternalId: (externalId: string, opts?: { includeBots?: boolean }) =>
       this.read(() => this.rpc.profiles.getByExternalId({ externalId, ...opts }).then(r => r.profile)),
     delete: (id: string) => this.read(() => this.rpc.profiles.delete({ id })),
-    /** Auto-paginating async iterator over matching profiles. */
+    /**
+     * Auto-paginating async iterator over matching profiles. A server too old for `funnelCondition` or
+     * `pathCondition` would list everybody, so with one of them it throws a `PugError` before the first profile.
+     */
     list: (req: Omit<Parameters<RpcClients['profiles']['list']>[0], '$typeName' | 'pageSize' | 'pageToken'> = {}) =>
       // Omit only rejects these in object literals. A page size would end the stream after
       // one page, and a token would skip everyone before it.
@@ -248,8 +270,17 @@ export class Pug {
     // unary reads (which go through `read()`); a mid-pagination failure must not escape as a
     // raw ConnectError the caller's `instanceof PugError` handler would miss.
     try {
+      let first = true
       for await (const page of this.rpc.profiles.list(req)) {
+        if (first) {
+          assertConditionsKnown(req, page)
+          first = false
+        }
         yield* page.profiles
+      }
+      // A server that knows a condition sends a page even when there is nobody to list.
+      if (first) {
+        assertConditionsKnown(req)
       }
     } catch (err) {
       throw toPugError(err)
