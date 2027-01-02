@@ -15,6 +15,29 @@ const queuedIdentifies = (pug: Pug): IdentifyRequest[] => {
   return queued
 }
 
+// Lists people from a server that answers with these pages, or an error, as far as it gets.
+const listFrom = async (pages: object[], req?: Parameters<Pug['profiles']['list']>[0]) => {
+  const pug = newClient()
+  ;(pug as unknown as { rpc: unknown }).rpc = {
+    profiles: {
+      list: async function* () {
+        for (const page of pages) {
+          if (page instanceof Error) throw page
+          yield page
+        }
+      },
+    },
+  }
+  const ids: string[] = []
+  let error: unknown
+  try {
+    for await (const p of pug.profiles.list(req)) ids.push(p.id)
+  } catch (e) {
+    error = e
+  }
+  return { ids, error }
+}
+
 describe('Pug', () => {
   it('requires an apiKey', () => {
     // @ts-expect-error testing runtime guard
@@ -165,6 +188,44 @@ describe('Pug', () => {
     for await (const p of pug.profiles.list({ includeBots: true, pageSize: 1, pageToken: 't' })) ids.push(p.id)
     expect(ids).toEqual(['p1', 'p2'])
     expect(list).toHaveBeenCalledWith({ includeBots: true })
+  })
+
+  // A server from before one of these conditions ignores it and lists everybody. One that knows it
+  // sends its counts with the first page, even when there is nobody to list.
+  describe.each([
+    { condition: 'funnelCondition', req: { funnelCondition: {} }, counts: { funnelCounts: {} }, version: 'v0.0.123' },
+    { condition: 'pathCondition', req: { pathCondition: {} }, counts: { pathCounts: {} }, version: 'v0.0.124' },
+  ])('profiles.list() by $condition', ({ condition, req, counts, version }) => {
+    it.each([
+      ['lists everybody', [{ profiles: [{ id: 'p1' }] }, { profiles: [{ id: 'p2' }] }]],
+      ['has nobody', []],
+    ])('fails before it gives out anybody when a server that is too old %s', async (_, pages) => {
+      const { ids, error } = await listFrom(pages, req)
+      expect(error).toBeInstanceOf(PugError)
+      expect((error as PugError).message).toBe(
+        `this Pug server doesn't know ${condition} and would list everybody: update it to ${version} or later`,
+      )
+      expect(ids).toEqual([])
+    })
+
+    it('gives out nobody, without an error, when nobody fits', async () => {
+      expect(await listFrom([{ profiles: [], ...counts }], req)).toEqual({ ids: [], error: undefined })
+    })
+
+    it('needs no counts after the first page', async () => {
+      const pages = [{ profiles: [{ id: 'p1' }], ...counts }, { profiles: [{ id: 'p2' }] }]
+      expect(await listFrom(pages, req)).toEqual({ ids: ['p1', 'p2'], error: undefined })
+    })
+
+    it('passes on the error of a server that refuses it', async () => {
+      const { error } = await listFrom([new ConnectError(`invalid ${condition}`, Code.InvalidArgument)], req)
+      expect(error).toMatchObject({ code: Code.InvalidArgument, message: `invalid ${condition}` })
+    })
+  })
+
+  it('profiles.list() without a condition needs no counts, and no page', async () => {
+    expect(await listFrom([{ profiles: [{ id: 'p1' }] }])).toEqual({ ids: ['p1'], error: undefined })
+    expect(await listFrom([])).toEqual({ ids: [], error: undefined })
   })
 
   it('track() carries options through to the event', () => {
