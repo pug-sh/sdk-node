@@ -109,6 +109,13 @@ the call, to stay clear of the server's 1 MiB message limit. `distinctId` and `e
 start with `cookieless-` or `crawler-`, which the server reserves for ids it derives itself; such a
 call is logged and dropped.
 
+`$passive: true` among the props marks an event that comes while the person isn't there, such as a
+nightly sync that finishes: it counts neither as a visit nor for when they were last seen. Pug
+knows which well-known events are like this, such as `payment_failed`; `false` makes one of them
+count. An older self-hosted server takes the event too, but counts it as activity. Any other
+property whose name starts with `$`, or a `$passive` that isn't `true` or `false`, is dropped with
+a warning, and the event is sent without it.
+
 A property holding an object of nothing but `seconds` and `nanos`, such as
 `{ seconds: 12, nanos: 500_000_000 }`, is sent as a duration, and the well-known Duration fields
 (media positions, a call's length, a mute's length) take the same object. One that isn't a valid
