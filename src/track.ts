@@ -288,8 +288,7 @@ const makeDurationValue = (init: object): PropertyValue | null => {
 }
 
 type WellKnownValidation<Desc extends DescMessage> =
-  | { ok: true; msg: MessageShape<Desc>; extras: Record<string, JsonValue> }
-  | { ok: false }
+  { ok: true; msg: MessageShape<Desc>; extras: Record<string, JsonValue> } | { ok: false }
 
 /** Validates a well-known event's properties against its proto schema (split into known fields + extras). */
 const validateWellKnownProps = <Desc extends DescMessage>(
